@@ -68,9 +68,10 @@ class TestDutchTranslations(unittest.TestCase):
 		# Their render-time __(item.label) calls are invisible to literal-only
 		# gettext extraction, so explicitly guard the shared registries too.
 		paths = (
-			"components/Settings/settingsStructure.js",
-			"components/Settings/youRows.ts",
-			"components/Settings/mobileSettings.ts",
+			*(
+				str(path.relative_to(ROOT / "frontend" / "src"))
+				for path in (ROOT / "frontend" / "src" / "components" / "Settings").rglob("*.ts")
+			),
 			"components/Sidebar/UserDropdown.vue",
 			"components/CommandPalette/categories.ts",
 			"commerce/navigation.ts",

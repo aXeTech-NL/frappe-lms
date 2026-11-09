@@ -19,6 +19,27 @@ class TestLMSAssignmentSubmission(MemberOwnershipTestMixin, BaseTestUtils):
 		cls.student_b = cls._create_user("rtv.student.b@example.com", "Student", "Bravo", ["LMS Student"])
 		cls.moderator = cls._create_user("rtv.moderator@example.com", "Mod", "Erator", ["Moderator"])
 		cls.assignment = cls._create_assignment()
+		# A learner answers only an assignment a course of theirs places.
+		instructor = cls._create_user("rtv.instructor@example.com", "In", "Structor", ["Course Creator"])
+		course = cls._create_course(title="Assignment Submission Course", instructor=instructor.name)
+		cls._place_in_lesson(course.name, "LMS Assignment", cls.assignment.name)
+		cls._create_enrollment(cls.student_a.name, course.name)
+		cls._create_enrollment(cls.student_b.name, course.name)
+		existing = frappe.db.exists("LMS Assignment", {"title": "Audio Submission Assignment"})
+		cls.audio_assignment = (
+			frappe.get_doc("LMS Assignment", existing)
+			if existing
+			else frappe.get_doc(
+				{
+					"doctype": "LMS Assignment",
+					"title": "Audio Submission Assignment",
+					"question": "Record your answer.",
+					"type": "Audio",
+					"grade_assignment": 1,
+				}
+			).insert()
+		)
+		cls._place_in_lesson(course.name, "LMS Assignment", cls.audio_assignment.name)
 
 	def tearDown(self):
 		frappe.set_user("Administrator")
@@ -34,6 +55,28 @@ class TestLMSAssignmentSubmission(MemberOwnershipTestMixin, BaseTestUtils):
 
 	def _new_doc(self, member=None, variant=0):
 		return self._new_submission(member=member)
+
+	def _audio_submission(self, attachment):
+		doc = frappe.new_doc("LMS Assignment Submission")
+		doc.update(
+			{
+				"assignment": self.audio_assignment.name,
+				"member": self.student_a.name,
+				"assignment_attachment": attachment,
+			}
+		)
+		return doc
+
+	def test_an_audio_assignment_takes_an_m4a_recording(self):
+		frappe.set_user(self.student_a.name)
+		doc = self._audio_submission("/files/pitch.m4a")
+		doc.insert()
+		self.assertEqual(doc.type, "Audio")
+
+	def test_an_audio_assignment_refuses_a_file_that_is_not_audio(self):
+		frappe.set_user(self.student_a.name)
+		with self.assertRaises(frappe.ValidationError):
+			self._audio_submission("/files/notes.pdf").insert()
 
 	def test_student_cannot_reassign_member_on_update(self):
 		frappe.set_user(self.student_a.name)
@@ -150,3 +193,27 @@ class TestLMSAssignmentSubmission(MemberOwnershipTestMixin, BaseTestUtils):
 	def test_plain_text_comments_are_stored_unchanged(self):
 		text = "Tom & Jerry: 5 > 3"
 		self.assertEqual(self._stored(self._save_on_released_frappe(text), "comments"), text)
+
+	# Guards the grading notification linking to the SPA's submission route.
+	# The link came in #1223; this branch's route moves had to keep it in step.
+	# Added on feat/assessment-visual-redesign with the assignment route changes.
+	def test_update_notification_links_to_the_submission_page(self):
+		frappe.set_user(self.moderator.name)
+		submission = self._new_submission(member=self.student_a.name)
+		submission.insert()
+
+		submission.comments = "Looks good"
+		submission.evaluator = "Administrator"
+		submission.trigger_update_notification()
+
+		log_name = frappe.db.get_value(
+			"Notification Log",
+			{"document_type": submission.doctype, "document_name": submission.name},
+			"name",
+		)
+
+		link = frappe.db.get_value("Notification Log", log_name, "link")
+		self.assertEqual(
+			link,
+			f"/lms/assignment-submission/{submission.assignment}/{submission.name}",
+		)

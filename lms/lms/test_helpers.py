@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 import frappe
 from frappe.cache_manager import user_cache_keys
+from frappe.client import get as frappe_client_get
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, nowdate
 from frappe.utils.html_utils import sanitize_html
@@ -34,6 +35,12 @@ def released_sanitize_html(html, *args, always_sanitize=False, **kwargs):
 		except ValueError:
 			pass
 	return sanitize_html(html, *args, always_sanitize=always_sanitize, **kwargs)
+
+
+def client_get(doctype, name):
+	"""frappe.client.get as develop serves it, nulls dropped (frappe 9e687317a7). v16 pads
+	a field apply_fieldlevel_read_permissions stripped back in as None."""
+	return {key: value for key, value in frappe_client_get(doctype, name).items() if value is not None}
 
 
 @contextmanager
@@ -69,6 +76,22 @@ class BaseTestUtils(IntegrationTestCase):
 		frappe.cache.delete_key(user_cache_keys)
 		frappe.set_user("Administrator")
 		super().tearDown()
+
+	@classmethod
+	def _require(cls, holds: bool, message: str):
+		"""A setUpClass precondition: raising there errors every test in the class."""
+		if not holds:
+			raise AssertionError(message)
+
+	@classmethod
+	def _require_no_moderators(cls, *users):
+		"""A fixed-key fixture returns the existing row untouched, so declared roles are
+		decoration until read. A Moderator's refusal would prove nothing."""
+		for user in users:
+			cls._require(
+				"Moderator" not in frappe.get_roles(user),
+				f"{user} holds Moderator, so a refusal for it proves nothing",
+			)
 
 	@classmethod
 	def _create_user(cls, email, first_name, last_name, roles, user_type="Website User"):

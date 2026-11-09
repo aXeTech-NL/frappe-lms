@@ -184,13 +184,18 @@ class TestLiveLMSCommerceAccess(BaseTestUtils):
 		self.assertEqual([row.name for row in rows], [self.lesson.name])
 
 	def test_private_scorm_uses_commerce_policy(self):
-		frappe.db.set_value("Course Chapter", self.chapter.name, "is_scorm_package", 1)
-		renderer = SCORMRenderer(path=f"scorm/{self.course.name}/{self.chapter.title}/index.html")
+		package = "commerce-package"
+		frappe.db.set_value(
+			"Course Chapter",
+			self.chapter.name,
+			{"is_scorm_package": 1, "scorm_package_path": f"/scorm/{self.course.name}/{package}"},
+		)
+		renderer = SCORMRenderer(path=f"scorm/{self.course.name}/{package}/index.html")
 		with self.assertRaises(frappe.PermissionError):
-			renderer._check_permission()
+			renderer._check_permission(self.course.name, package)
 		self.grant()
 		self.as_user(self.student.name)
-		renderer._check_permission()
+		renderer._check_permission(self.course.name, package)
 
 	def test_native_catalog_uses_same_access_decision(self):
 		row = get_courses(filters={"title": self.course.title})[0]

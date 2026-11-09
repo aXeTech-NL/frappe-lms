@@ -5,9 +5,10 @@ geen afzonderlijke Nederlandse app, catalogus of runtimepatch nodig.
 
 ## Wat is vertaald?
 
-- Alle 2.504 bestaande berichten in `lms/locale/nl.po` zijn ingevuld; de 1.005
-  ontbrekende vertalingen zijn aangevuld. Ook aanvullende berichten uit de fork
-  zijn opgenomen, waaronder cursusbeheer, Mijn toegang en de toegangsniveaukeuze.
+- De catalogus voor LMS `v16.1.0` bevat 2.999 ingevulde berichten. Alle 2.850
+  bestaande forkvertalingen zijn behouden; 106 nieuwe upstreamberichten en 43
+  teksten uit de vernieuwde instellingenregisters zijn toegevoegd. Ook
+  cursusbeheer, Mijn toegang en de toegangsniveaukeuze blijven vertaald.
 - De belangrijkste navigatietermen zijn gecorrigeerd: **Cursussen**,
   **Lesgroepen**, **Leertrajecten**, **Toetsen**, **Cursisten**, **Docenten** en
   **Instellingen**.
@@ -92,7 +93,7 @@ Vanuit de repository, met Babel beschikbaar:
 ```sh
 python -m unittest lms.tests.test_dutch_translations -v
 cd frontend
-yarn test src/tests/translation.test.ts src/tests/dutchLocale.test.ts src/tests/userDropdownTheme.test.ts src/tests/SettingFields.test.ts src/tests/mobileYou.test.ts
+yarn test src/tests/translation.test.ts src/tests/dutchLocale.test.ts src/tests/userDropdownTheme.test.ts src/tests/settingsFieldsTranslation.test.ts src/tests/mobileYou.test.ts
 ```
 
 Zonder bestaande Python-omgeving kan de eerste opdracht met
@@ -105,4 +106,8 @@ gettext-catalogus. Frontendtests controleren de eerste render, gedeelde
 verzoeken, foutafhandeling, Engelse terugval en Nederlandse datums/getallen.
 Bij toekomstige upstream-updates moeten nieuwe berichten opnieuw worden
 vertaald; verwijder fork-specifieke vermeldingen niet enkel omdat de upstream
-POT ze nog niet bevat.
+POT ze nog niet bevat. Voeg PO-catalogi bij een merge met catalogustooling op
+bericht-ID samen, niet door conflicterende regels handmatig te kiezen. Bij de
+v16-merge is Babel gebruikt met behoud van alle bestaande forkvertalingen en
+met de nieuwe upstream-bronverwijzingen. De instellingencontrole volgt nu de
+TypeScript-registers van de vernieuwde upstream-interface.
