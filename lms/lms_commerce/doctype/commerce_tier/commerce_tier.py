@@ -8,6 +8,17 @@ class CommerceTier(Document):
 	def validate(self):
 		if cint(self.rank) <= 0:
 			frappe.throw(_("Tier rank must be greater than zero."))
+		if self.sell_subscription:
+			from lms.lms_commerce.services.subscription_pricing import prices
+
+			try:
+				prices(self.price, self.annual_discount)
+			except ValueError:
+				frappe.throw(
+					_(
+						"Vul een positieve maandprijs in eurocenten en een jaarkorting van 0 tot minder dan 100% in."
+					)
+				)
 		if self.enabled:
 			return
 

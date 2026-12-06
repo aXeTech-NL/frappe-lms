@@ -52,8 +52,8 @@ vi.mock('frappe-ui', () => ({
 						'ul',
 						{ 'data-testid': 'create-menu' },
 						p.options.map((o: { label: string; onClick: () => void }) =>
-							h('li', { onClick: o.onClick }, o.label)
-						)
+							h('li', { onClick: o.onClick }, o.label),
+						),
 					),
 				]),
 	}),
@@ -76,6 +76,11 @@ vi.mock('@/composables/useFormRoute', () => ({
 }))
 vi.mock('@framework/ui/telemetry/index', () => ({
 	useTelemetry: () => ({ capture: captureMock }),
+}))
+vi.mock('@/stores/settings', () => ({
+	useSettings: () => ({
+		settings: { data: { has_subscription_offers: false } },
+	}),
 }))
 vi.mock('@/stores/session', () => ({ sessionStore: () => ({ brand: {} }) }))
 vi.mock('@/components/Controls/ClearableCombobox.vue', () => ({
@@ -123,7 +128,7 @@ describe('Courses page header', () => {
 			'New Course',
 		])
 		expect(header.find('[data-testid="create-menu"]').text()).toBe(
-			'Import from a spreadsheetImport via ZIP'
+			'Import from a spreadsheetImport via ZIP',
 		)
 
 		await header.findAll('button')[1].trigger('click')

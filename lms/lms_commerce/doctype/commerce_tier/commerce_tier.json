@@ -12,7 +12,9 @@
   "column_break_rank",
   "rank",
   "description",
-  "price"
+  "price",
+  "sell_subscription",
+  "annual_discount"
  ],
  "fields": [
   {
@@ -59,7 +61,21 @@
   {
    "fieldname": "price",
    "fieldtype": "Currency",
-   "label": "Price"
+   "label": "Price",
+   "description": "Monthly total in EUR when subscription sales are enabled."
+  },
+  {
+   "fieldname": "sell_subscription",
+   "fieldtype": "Check",
+   "default": "0",
+   "label": "Sell as monthly or annual subscription"
+  },
+  {
+   "fieldname": "annual_discount",
+   "fieldtype": "Percent",
+   "default": "0",
+   "depends_on": "sell_subscription",
+   "label": "Annual prepayment discount (%)"
   }
  ],
  "links": [],

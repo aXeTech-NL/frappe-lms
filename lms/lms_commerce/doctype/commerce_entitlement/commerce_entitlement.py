@@ -79,6 +79,17 @@ class CommerceEntitlement(Document):
 				or order.access_revoked
 			):
 				frappe.throw(_("A matching paid order is required for purchase access."))
+		elif self.source_type == "Subscription":
+			from lms.lms_commerce.services.subscriptions import SERVICE_WRITE
+
+			if (
+				self.flags.subscription_write is not SERVICE_WRITE
+				or self.scope != "Tier"
+				or self.source_doctype != "Commerce Subscription Payment"
+			):
+				frappe.throw(
+					_("Subscription access is managed by the checkout service."), frappe.PermissionError
+				)
 		elif self.source_type != "Manual":
 			frappe.throw(_("Unsupported entitlement source."))
 		if bool(self.source_doctype) != bool(self.source_name):
@@ -147,11 +158,13 @@ class CommerceEntitlement(Document):
 		# manual grant, another purchase, or a tier entitlement.
 		if self.source_type == "Purchase":
 			self.active_grant_key = f"purchase:{self.source_name}"
+		elif self.source_type == "Subscription":
+			self.active_grant_key = f"subscription:{self.source_name}"
 		else:
 			self.active_grant_key = f"{self.member}:{self.scope}:{identity}"
 
 	def on_trash(self):
-		if self.source_type == "Purchase" and not frappe.flags.in_test:
+		if self.source_type in ("Subscription", "Purchase") and not frappe.flags.in_test:
 			frappe.throw(_("Purchase audit records cannot be deleted."), frappe.PermissionError)
 
 	def is_current(self, at=None) -> bool:

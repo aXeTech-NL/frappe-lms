@@ -12,6 +12,7 @@
   "payment_gateway",
   "terms_url",
   "allow_live_payments",
+  "subscription_checkout_enabled",
   "integration_section",
   "contract_version",
   "provider_path"
@@ -69,6 +70,12 @@
    "label": "Allow Live Payments",
    "default": "0",
    "description": "Requires an explicit operational go-live decision. Keep off during development. Only a System Manager may change this field."
+  },
+  {
+   "fieldname": "subscription_checkout_enabled",
+   "fieldtype": "Check",
+   "default": "0",
+   "label": "Enable tier subscriptions (test gateway only)"
   },
   {
    "fieldname": "integration_section",

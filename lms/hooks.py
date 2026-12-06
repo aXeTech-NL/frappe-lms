@@ -75,6 +75,7 @@ after_install = ["lms.install.after_install", "lms.lms_commerce.install.after_sy
 after_sync = ["lms.install.after_sync", "lms.lms_commerce.install.after_sync"]
 before_migrate = "lms.lms_commerce.install.before_migrate"
 lms_course_access_policy = ["lms.lms_commerce.integrations.lms.course_access_policy"]
+recurring_payment_event = ["lms.lms_commerce.services.subscriptions.consume_event"]
 checkout_payment_updated = ["lms.lms_commerce.services.checkout.payment_updated"]
 before_uninstall = "lms.install.before_uninstall"
 # On Frappe Cloud, the owner's first login finishes the desk wizard from the region saved at

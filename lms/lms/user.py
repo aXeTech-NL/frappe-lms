@@ -119,6 +119,9 @@ def set_country_from_ip(login_manager: object = None, user: str = None):
 
 
 def on_login(login_manager):
+	from lms.lms_commerce.services.subscription_onboarding import suggest_tiers_on_first_login
+
+	suggest_tiers_on_first_login(login_manager.user)
 	default_app = frappe.db.get_single_value("System Settings", "default_app")
 	if default_app == "lms":
 		frappe.local.response["home_page"] = get_lms_route()

@@ -10,8 +10,22 @@ DOCTYPES = (
 	"Commerce Offering",
 	"Commerce Entitlement",
 	"Commerce Order",
+	"Commerce Subscription",
+	"Commerce Subscription Payment",
 )
 LMS_POLICY_PROVIDER = "lms.lms_commerce.integrations.lms.course_access_policy"
+
+
+def reload_tier_subscription_schema():
+	# Additive only: never convert existing tier prices or grants into subscriptions.
+	for name in (
+		"commerce_tier",
+		"commerce_settings",
+		"commerce_entitlement",
+		"commerce_subscription",
+		"commerce_subscription_payment",
+	):
+		frappe.reload_doc("lms_commerce", "doctype", name, force=True)
 
 
 def validate_lms_policy_capability():
