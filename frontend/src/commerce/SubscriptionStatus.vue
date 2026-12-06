@@ -11,7 +11,7 @@
 		<p v-if="agreement.is_fixture">
 			{{
 				__(
-					'Dit is een gesimuleerd testabonnement. Er zijn geen incasso’s gepland.',
+					'Dit is een gesimuleerd testabonnement. Er zijn geen incasso’s gepland.'
 				)
 			}}
 		</p>
@@ -19,8 +19,8 @@
 			{{ labels[agreement.status] }}
 		</p>
 		<a
-			v-if="agreement.status === 'Pending' && agreement.checkout_url"
-			:href="agreement.checkout_url"
+			v-if="agreement.status === 'Pending' && resumeUrl"
+			:href="safeUrl(resumeUrl)"
 			class="underline"
 			>{{ __('Ga verder met betalen') }}</a
 		>
@@ -34,7 +34,7 @@
 			<p>
 				{{
 					__(
-						'Wil je opzeggen? Je betaalde toegang blijft geldig tot het einde van de periode.',
+						'Wil je opzeggen? Je betaalde toegang blijft geldig tot het einde van de periode.'
 					)
 				}}
 			</p>
@@ -46,21 +46,24 @@
 		<p v-if="error" role="alert">
 			{{
 				__(
-					'De opzegging is niet bevestigd. Controleer je status of neem contact op.',
+					'De opzegging is niet bevestigd. Controleer je status of neem contact op.'
 				)
 			}}
 		</p>
 	</section>
 </template>
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { safeUrl } from '@/utils/safeUrl'
+import { safeActionUrl } from './access'
 import { Button, createResource } from 'frappe-ui'
 const props = defineProps(['agreement']),
 	emit = defineEmits(['refresh'])
+const resumeUrl = computed(() => safeActionUrl(props.agreement.checkout_url))
 const labels = {
 	Pending: __('We wachten op de eerste betaling.'),
 	Paid: __(
-		'Je eerste termijn is betaald. We wachten op de bevestiging van de verlenging.',
+		'Je eerste termijn is betaald. We wachten op de bevestiging van de verlenging.'
 	),
 	Active: __('Je abonnement wordt automatisch verlengd.'),
 	Stopped: __('Je abonnement is opgezegd.'),

@@ -7,7 +7,8 @@ const mocks = vi.hoisted(() => ({
 	route: null as any,
 }))
 vi.mock('vue-router', () => ({ useRoute: () => mocks.route }))
-vi.mock('frappe-ui', () => ({
+vi.mock('frappe-ui', async (importOriginal) => ({
+	...(await importOriginal<typeof import('frappe-ui')>()),
 	Button: {
 		props: ['route', 'disabled'],
 		template: '<button :disabled="disabled"><slot /></button>',
@@ -79,12 +80,12 @@ describe('tier choices in the native LMS', () => {
 		const wrapper = mount(MyAccess, { global: globals() })
 		await flushPromises()
 		expect(wrapper.find('[data-testid="tier-upgrade-button"]').exists()).toBe(
-			true,
+			true
 		)
 		expect(
 			wrapper
 				.findComponent('[data-testid="tier-upgrade-button"]')
-				.props('route'),
+				.props('route')
 		).toEqual({ name: 'CommerceTiers' })
 	})
 	it.each([false, true])(
@@ -96,9 +97,9 @@ describe('tier choices in the native LMS', () => {
 				global: globals(anonymous ? null : {}),
 			})
 			expect(wrapper.find('[data-testid="tier-upgrade-button"]').exists()).toBe(
-				false,
+				false
 			)
-		},
+		}
 	)
 	it('shows effective access without calling a manual grant a subscription; escapes descriptions', () => {
 		const wrapper = mount(TierSelection, { global: globals() })
@@ -106,7 +107,7 @@ describe('tier choices in the native LMS', () => {
 		expect(wrapper.find('img').exists()).toBe(false)
 		expect(wrapper.text()).toContain('<img src=x onerror=alert(1)>')
 		expect(wrapper.text()).toContain(
-			'Paid tier upgrades are not available yet.',
+			'Paid tier upgrades are not available yet.'
 		)
 		expect(wrapper.text()).not.toContain('€')
 	})
@@ -124,7 +125,7 @@ describe('tier choices in the native LMS', () => {
 			.find((button) => button.text() === 'Payment is not available yet')!
 		expect(payment.attributes('disabled')).toBeDefined()
 		expect(
-			mocks.resources.get_tier_options.submit,
+			mocks.resources.get_tier_options.submit
 		).toHaveBeenCalledExactlyOnceWith({})
 		expect(mocks.resources.get_my_access.submit).not.toHaveBeenCalled()
 	})
@@ -148,7 +149,7 @@ describe('tier choices in the native LMS', () => {
 				terms_url: '/terms/v1',
 				consent_text: 'SEPA',
 				quote_token: period,
-			}),
+			})
 		)
 		const wrapper = mount(TierSelection, { global: globals() })
 		expect(wrapper.text()).toContain('Nu overslaan')
@@ -157,9 +158,16 @@ describe('tier choices in the native LMS', () => {
 			.find((b) => b.text() === 'Select Max')!
 			.trigger('click')
 		await flushPromises()
-		for (const box of wrapper.findAll('input[type="checkbox"]'))
-			await box.setValue(true)
-		await wrapper.find('input[value="annual"]').setValue(true)
+		const checkboxes = wrapper.findAll('input[type="checkbox"]')
+		expect(checkboxes).toHaveLength(2)
+		for (const box of checkboxes) await box.setValue(true)
+		expect(
+			wrapper
+				.findAll('button')
+				.find((b) => b.text().includes('afsluiten en betalen'))!
+				.attributes('disabled')
+		).toBeUndefined()
+		await wrapper.find('[role="radio"][value="annual"]').trigger('click')
 		await flushPromises()
 		expect(wrapper.text()).toContain('Je betaalt nu € 204.00')
 		expect(wrapper.text()).toContain('bespaar je € 36.00')
@@ -187,11 +195,11 @@ describe('tier choices in the native LMS', () => {
 			wrapper
 				.findAll('button')
 				.find((button) => button.text() === 'Select Basic')!
-				.attributes('disabled'),
+				.attributes('disabled')
 		).toBeDefined()
 		expect(wrapper.findAll('[aria-pressed="true"]')).toHaveLength(0)
 		expect(
-			mocks.resources.get_tier_options.submit,
+			mocks.resources.get_tier_options.submit
 		).toHaveBeenCalledExactlyOnceWith({ course: 'safety' })
 		await wrapper
 			.findAll('button')
@@ -231,7 +239,7 @@ describe('tier choices in the native LMS', () => {
 		const wrapper = mount(TierSelection, { global: globals() })
 		await flushPromises()
 		expect(wrapper.find('[role="alert"]').text()).toContain(
-			'Unable to load tiers',
+			'Unable to load tiers'
 		)
 		await wrapper
 			.findAll('button')
@@ -245,7 +253,7 @@ describe('tier choices in the native LMS', () => {
 		const wrapper = mount(MyAccess, { global: globals() })
 		await flushPromises()
 		expect(wrapper.find('[role="alert"]').text()).toContain(
-			'Unable to load your access',
+			'Unable to load your access'
 		)
 		await wrapper
 			.findAll('button')

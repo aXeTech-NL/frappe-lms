@@ -84,7 +84,7 @@ def _quote(tier, period, member):
 	return quote, s.payment_gateway, config["account_fingerprint"]
 
 
-@frappe.whitelist(methods=["GET", "POST"])
+@frappe.whitelist(methods=["POST"])
 def quote(tier: str, period: str):
 	return _quote(tier, period, _user())[0]
 
