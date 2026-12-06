@@ -873,7 +873,7 @@ msgstr ""
 msgid "Applies to this device only."
 msgstr ""
 
-#: frontend/src/pages/Billing.vue:71 frontend/src/pages/JobDetail.vue:37
+#: frontend/src/pages/Billing.vue:71
 msgid "Apply"
 msgstr ""
 
@@ -885,6 +885,11 @@ msgstr ""
 #. Label of the apply_rounding (Check) field in DocType 'LMS Settings'
 #: lms/lms/doctype/lms_settings/lms_settings.json:206
 msgid "Apply Rounding on Equivalent"
+msgstr ""
+
+#: frontend/src/components/Modals/JobApplicationModal.vue:4
+#: frontend/src/pages/JobDetail.vue:37
+msgid "Apply for this job"
 msgstr ""
 
 #. Option for the 'Status' (Select) field in DocType 'LMS Course'
@@ -2193,6 +2198,10 @@ msgstr ""
 msgid "Click here"
 msgstr ""
 
+#: frontend/src/components/LessonHelp.vue:69
+msgid "Click on the add icon in the editor and select Quiz from the menu. It opens up a dialog, where you can either select a quiz from the list or create a new quiz. When you select the Create New option it redirects you to the quiz creation page."
+msgstr ""
+
 #. Label of the client_id (Data) field in DocType 'LMS Zoom Settings'
 #. Label of the client_id (Data) field in DocType 'Zoom Settings'
 #: frontend/src/components/Settings/Services/Services.vue:78
@@ -2676,6 +2685,10 @@ msgstr ""
 
 #: frontend/src/pages/Forms/QuizForm.vue:15
 msgid "Copy link"
+msgstr ""
+
+#: frontend/src/components/LessonHelp.vue:85
+msgid "Copy the URL of the video from YouTube and paste it in the editor."
 msgstr ""
 
 #: frontend/src/components/Quiz.vue:433 frontend/src/components/Quiz.vue:453
@@ -5114,6 +5127,10 @@ msgstr ""
 msgid "First Name is required"
 msgstr ""
 
+#: frontend/src/components/PdfBlock.vue:41
+msgid "Fit width"
+msgstr ""
+
 #. Option for the 'Discount Type' (Select) field in DocType 'LMS Coupon'
 #: lms/lms/doctype/lms_coupon/lms_coupon.json:40
 msgid "Fixed Amount"
@@ -5605,10 +5622,26 @@ msgstr ""
 msgid "How many times this code has been used so far"
 msgstr ""
 
+#: frontend/src/components/LessonHelp.vue:68
+msgid "How to add a Quiz?"
+msgstr ""
+
+#: frontend/src/components/LessonHelp.vue:84
+msgid "How to add a YouTube Video?"
+msgstr ""
+
 #: frontend/src/components/LessonHelp.vue:2
 #: frontend/src/pages/Courses/CourseDetail.vue:67
 #: frontend/src/pages/Courses/CourseDetail.vue:71
 msgid "How to edit a lesson"
+msgstr ""
+
+#: frontend/src/components/LessonHelp.vue:92
+msgid "How to remove an embed?"
+msgstr ""
+
+#: frontend/src/components/LessonHelp.vue:76
+msgid "How to upload content from your system?"
 msgstr ""
 
 #. Option for the 'Work Mode' (Select) field in DocType 'Job Opportunity'
@@ -5863,6 +5896,10 @@ msgstr ""
 #: frontend/src/pages/Lesson.vue:214 frontend/src/pages/LessonForm.vue:229
 #: lms/lms/doctype/course_lesson/course_lesson.json:133
 msgid "Instructor Notes"
+msgstr ""
+
+#: frontend/src/components/LessonHelp.vue:62
+msgid "Instructor Notes are private notes that only instructors can see. They can be used to provide additional context or guidance for the lesson."
 msgstr ""
 
 #. Label of the instructor_only (Check) field in DocType 'LMS Lesson
@@ -7021,6 +7058,10 @@ msgstr ""
 msgid "Load more"
 msgstr ""
 
+#: frontend/src/components/PdfBlock.vue:73
+msgid "Loading PDF…"
+msgstr ""
+
 #: frontend/src/components/ProctoringMonitor.vue:169
 msgid "Loading camera…"
 msgstr ""
@@ -7999,6 +8040,10 @@ msgstr ""
 msgid "Next live class Tuesday"
 msgstr ""
 
+#: frontend/src/components/PdfBlock.vue:21
+msgid "Next page"
+msgstr ""
+
 #: frontend/src/components/Settings/Raven/WorkspaceMembers.vue:266
 #: lms/lms/dashboard/batch.py:1593 lms/lms/dashboard/batch.py:1594
 msgid "No"
@@ -8343,6 +8388,10 @@ msgstr ""
 #: frontend/src/components/Discussions.vue:109
 #, python-brace-format
 msgid "No {0} yet"
+msgstr ""
+
+#: frontend/src/components/Quiz.vue:1914
+msgid "No."
 msgstr ""
 
 #: frontend/src/components/Settings/Raven/WorkspaceMembers.vue:69
@@ -8742,6 +8791,14 @@ msgstr ""
 #: frontend/src/components/Quiz/QuestionBankPanel.vue:169
 #: frontend/src/utils/quizQuestion.js:46
 msgid "Open ended"
+msgstr ""
+
+#: frontend/src/components/PdfBlock.vue:59
+msgid "Open in new tab"
+msgstr ""
+
+#: frontend/src/components/PdfBlock.vue:78
+msgid "Open the PDF in a new tab"
 msgstr ""
 
 #: frontend/src/components/CourseEditorEmptyState.vue:173
@@ -9745,6 +9802,10 @@ msgstr ""
 msgid "Previous lesson"
 msgstr ""
 
+#: frontend/src/components/PdfBlock.vue:9
+msgid "Previous page"
+msgstr ""
+
 #. Label of the pricing_tab (Tab Break) field in DocType 'LMS Batch'
 #: lms/lms/doctype/lms_batch/lms_batch.json:283
 msgid "Pricing"
@@ -10323,6 +10384,10 @@ msgstr ""
 
 #: frontend/src/pages/Batches/components/BatchOverlay.vue:90
 msgid "Register Now"
+msgstr ""
+
+#: lms/templates/emails/mentor_request_status_update_email.html:4
+msgid "Rejected"
 msgstr ""
 
 #. Label of the related_courses (Table) field in DocType 'LMS Course'
@@ -10923,6 +10988,10 @@ msgstr ""
 #. Label of the score_out_of (Int) field in DocType 'LMS Quiz Submission'
 #: lms/lms/doctype/lms_quiz_submission/lms_quiz_submission.json:85
 msgid "Score Out Of"
+msgstr ""
+
+#: frontend/src/components/Quiz.vue:1930
+msgid "Score out of"
 msgstr ""
 
 #: frontend/src/components/CommandPalette/CommandPalette.vue:10
@@ -11762,6 +11831,11 @@ msgstr ""
 #: lms/lms/doctype/lms_programming_exercise_submission/lms_programming_exercise_submission.json:48
 #: lms/lms/doctype/lms_test_case_submission/lms_test_case_submission.json:44
 msgid "Status"
+msgstr ""
+
+#: lms/templates/emails/mentor_request_status_update_email.html:4
+#, python-brace-format
+msgid "Status of your mentor request for {0}: {1}."
 msgstr ""
 
 #: frontend/src/pages/Batches/components/Assessments.vue:206
@@ -12692,6 +12766,10 @@ msgstr ""
 msgid "This quiz"
 msgstr ""
 
+#: frontend/src/components/Quiz.vue:1102
+msgid "This quiz couldn't load"
+msgstr ""
+
 #: frontend/src/components/Quiz.vue:149
 msgid "This quiz has no questions available yet."
 msgstr ""
@@ -12970,6 +13048,14 @@ msgstr ""
 
 #: lms/lms/utils.py:3116
 msgid "To join this batch, please contact the Administrator."
+msgstr ""
+
+#: frontend/src/components/LessonHelp.vue:93
+msgid "To remove an embed like YouTube or Vimeo, put your cursor on the line below the embed, then drag your mouse cursor upwards to select the embed. Once the embed is selected press BackSpace."
+msgstr ""
+
+#: frontend/src/components/LessonHelp.vue:77
+msgid "To upload Image, Video, Audio or PDF from your system, click on the add icon and select upload from the menu. Then choose the file you want to add to the lesson and it gets added to your lesson."
 msgstr ""
 
 #: frontend/src/components/CourseReviews.vue:213
@@ -13719,6 +13805,10 @@ msgstr ""
 msgid "Welcome to {0}!"
 msgstr ""
 
+#: frontend/src/components/LessonHelp.vue:61
+msgid "What are Instructor Notes?"
+msgstr ""
+
 #: frontend/src/utils/setupQuestions.js:38
 msgid "What are you using today to manage learning?"
 msgstr ""
@@ -13770,6 +13860,10 @@ msgstr ""
 
 #: lms/templates/emails/certification.html:10
 msgid "With this certification, you can now showcase your updated skills and share your achievement with your colleagues and on LinkedIn. To access your certificate, please click on the link provided below. Make sure you are logged in to the portal."
+msgstr ""
+
+#: lms/templates/emails/mentor_request_status_update_email.html:4
+msgid "Withdrawn"
 msgstr ""
 
 #. Name of a DocType
@@ -14255,6 +14349,10 @@ msgstr ""
 msgid "You do not have permission to view this course."
 msgstr ""
 
+#: frontend/src/components/Quiz.vue:1101
+msgid "You don't have access to this quiz"
+msgstr ""
+
 #: lms/templates/notifications.html:27
 msgid "You don't have any notifications."
 msgstr ""
@@ -14527,6 +14625,14 @@ msgstr ""
 #. Name of a DocType
 #: lms/lms/doctype/zoom_settings/zoom_settings.json:50
 msgid "Zoom Settings"
+msgstr ""
+
+#: frontend/src/components/PdfBlock.vue:50
+msgid "Zoom in"
+msgstr ""
+
+#: frontend/src/components/PdfBlock.vue:32
+msgid "Zoom out"
 msgstr ""
 
 #: frontend/src/components/CourseInstructors.vue:28
@@ -14939,6 +15045,11 @@ msgstr ""
 msgid "you can"
 msgstr ""
 
+#: frontend/src/components/Quiz.vue:37
+#, python-brace-format
+msgid "{0} / {1} violations"
+msgstr ""
+
 #: frontend/src/pages/Assignments.vue:4
 #, python-brace-format
 msgid "{0} Assignments"
@@ -14982,6 +15093,11 @@ msgstr ""
 #: frontend/src/pages/Assignments.vue:286
 #, python-brace-format
 msgid "{0} assignments deleted successfully"
+msgstr ""
+
+#: frontend/src/components/Quiz.vue:772
+#, python-brace-format
+msgid "{0} attempted"
 msgstr ""
 
 #: frontend/src/pages/Batches/components/AdminBatchDashboard.vue:221
@@ -15461,6 +15577,11 @@ msgstr ""
 msgid "{0} total · none due yet"
 msgstr ""
 
+#: frontend/src/components/Quiz.vue:782
+#, python-brace-format
+msgid "{0} unattempted"
+msgstr ""
+
 #: frontend/src/components/Modals/EvaluationModal.vue:207
 #, python-brace-format
 msgid "{0} until {1} on {2}"
@@ -15550,6 +15671,11 @@ msgstr ""
 #: frontend/src/components/Controls/ChildTable.vue:211
 #, python-brace-format
 msgid "{0}, row {1}"
+msgstr ""
+
+#: frontend/src/components/Quiz.vue:1623
+#, python-brace-format
+msgid "{0}. Remaining: {1}"
 msgstr ""
 
 #: lms/lms/doctype/lms_enrollment/lms_enrollment.py:181

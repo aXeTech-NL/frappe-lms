@@ -45,6 +45,21 @@ of de zinsbouw daarom vraagt. Pas ook de grammatica aan: *Waar heb je …?*,
 De catalogustests bewaken deze afspraak voor alle vertalingen. Eigen lesinhoud,
 namen en eerder opgeslagen e-mailsjablonen worden niet automatisch herschreven.
 
+## Vertalen op betekenis
+
+De Vue-interface zoekt de exacte Engelse sleutel op, niet de module of route.
+Hergebruik een sleutel als de betekenis gelijk is. Gebruik bij een andere
+handeling een specifiekere brontekst: `Apply` bij een kortingscode wordt
+**Toepassen**, `Apply for this job` bij een vacature **Solliciteren**. Zo blijft
+ook de Engelse terugval begrijpelijk. Dit geldt ook voor schermlezerlabels.
+Vertaal alleen de weergave: de beoordelingsstatus `Pass` heet bijvoorbeeld
+**Geslaagd**, maar de opgeslagen waarde blijft `Pass`.
+
+Gebruik voor meldingen en standaard-e-mails hele zinnen met placeholders in
+plaats van losse zinsdelen. Controleer het resultaat met ingevulde waarden,
+ook bij één en meerdere punten. De catalogustest bewaakt onder meer de twee
+`Apply`-contexten en de puntenaftrek bij een fout toetsantwoord.
+
 ## Nederlands kiezen
 
 Na installatie van de bijgewerkte fork:

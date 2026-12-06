@@ -34,7 +34,7 @@
 					/>
 					<HeaderButton
 						v-if="!jobApplication.data?.length"
-						:label="__('Apply')"
+						:label="__('Apply for this job')"
 						icon="lucide-send-horizonal"
 						variant="solid"
 						@click="openApplicationModal()"
