@@ -11,6 +11,12 @@
 				<template v-if="doc?.name">
 					<HeaderButton
 						variant="subtle"
+						icon="lucide-link"
+						:label="__('Copy link')"
+						@click="copyQuizLink"
+					/>
+					<HeaderButton
+						variant="subtle"
 						icon="lucide-eye"
 						:label="previewLabel"
 						:aria-pressed="previewing"
@@ -35,6 +41,7 @@
 			</template>
 		</template>
 	</PageHeader>
+	<h1 class="sr-only">{{ pageTitle }}</h1>
 	<div
 		v-if="quizDetails.loading && !quizDetails.doc"
 		class="flex items-center justify-center py-20"
@@ -46,11 +53,7 @@
 		class="grid flex-1 grid-cols-1 lg:min-h-0 lg:grid-cols-[7fr,3fr]"
 	>
 		<div class="flex min-h-0 flex-col overflow-y-auto px-5 py-5">
-			<div
-				v-if="previewing"
-				data-testid="quiz-preview"
-				class="mx-auto w-full max-w-2xl"
-			>
+			<div v-if="previewing" data-testid="quiz-preview" class="w-full">
 				<Quiz :quizName="quizDetails.doc.name" preview />
 			</div>
 			<template v-else>
@@ -109,14 +112,14 @@
 					:title="__('Name the quiz first')"
 					:description="
 						__(
-							'Fill in the title on the right. The quiz is created then, and questions can go in.'
+							'Fill in the title under Details. The quiz is created then, and questions can go in.'
 						)
 					"
 				/>
 
 				<Alert
 					v-else-if="showOpenEndedNotice"
-					class="mb-5"
+					class="manual-grading-alert mb-5"
 					theme="amber"
 					dismissible
 					:title="__('Manual grading')"
@@ -428,6 +431,7 @@ import { useDebounceFn } from '@vueuse/core'
 
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { sanitizeOnWrite } from '@/utils/sanitizeOnWrite'
+import { getLmsRoute } from '@/utils/basePath'
 import { resourceErrorMessage, submitResource } from '@/utils/resource'
 import { useCanWrite } from '@/composables/useCanWrite'
 
@@ -492,7 +496,7 @@ const deleteQuiz = () => {
 				theme: 'red',
 				variant: 'solid',
 				onClick({ close }) {
-					quizDetails.value.delete
+					return quizDetails.value.delete
 						.submit()
 						.then(() => {
 							toast.success(__('Quiz deleted successfully'))
@@ -501,7 +505,7 @@ const deleteQuiz = () => {
 						.catch((err) => {
 							toast.error(err.messages?.[0] || __('Could not delete the quiz'))
 						})
-					close()
+						.finally(close)
 				},
 			},
 		],
@@ -673,6 +677,38 @@ const togglePreview = async () => {
 	if (hasUnsavedWork.value) return
 	// v-if, not v-show: <Quiz> fetches on mount, so a hidden instance would go stale.
 	previewing.value = true
+}
+
+// The learner-facing page, the link an author shares.
+const copyQuizLink = async () => {
+	const link = `${window.location.origin}${getLmsRoute(
+		`quiz/${encodeURIComponent(quizDetails.value.doc.name)}`
+	)}`
+	try {
+		await copyText(link)
+		toast.success(__('Link copied'))
+	} catch {
+		toast.error(__('Could not copy the link: {0}').format(link))
+	}
+}
+
+// navigator.clipboard exists only on HTTPS or localhost, so a site served over
+// plain http (a bench on a LAN hostname) falls back to the older copy command.
+const copyText = async (text) => {
+	if (navigator.clipboard?.writeText) {
+		await navigator.clipboard.writeText(text)
+		return
+	}
+	const field = document.createElement('textarea')
+	field.value = text
+	field.setAttribute('readonly', '')
+	field.style.position = 'fixed'
+	field.style.opacity = '0'
+	document.body.appendChild(field)
+	field.select()
+	const copied = document.execCommand('copy')
+	field.remove()
+	if (!copied) throw new Error('copy failed')
 }
 
 // The cross-quiz list with this quiz's filter applied, not the per-quiz page: the
@@ -938,7 +974,7 @@ watch(
 )
 
 // Resolves to whether the quiz reached the server, which is what lets autosave re-arm.
-let saveInFlight = false
+let saveInFlight = null
 
 // One id for every save failure, so a quiz the server keeps rejecting says so once
 // rather than stacking a toast per attempt. A save that lands clears it.
@@ -947,11 +983,11 @@ const SAVE_FAILED_TOAST = 'quiz-save-failed'
 const submitQuiz = ({ notify = true } = {}) => {
 	// Nothing to save once the quiz is deleted, and no side effect may re-insert it.
 	if (!quizDetails.value.doc) return Promise.resolve(false)
+	if (saveInFlight) return saveInFlight
 	if (!canSave.value) return Promise.resolve(false)
 	validateTitle()
 	let saved = false
-	saveInFlight = true
-	return submitResource(
+	saveInFlight = submitResource(
 		quizDetails.value.setValue,
 		{
 			...quizDetails.value.doc,
@@ -973,9 +1009,9 @@ const submitQuiz = ({ notify = true } = {}) => {
 				// The server message is the actionable half, so the warning wraps around it.
 				// It stays up until dismissed, because nobody is watching an autosave fail.
 				toast.error(
-					__(
-						'{0} Your changes are not saved. Do not close this tab until they are.'
-					).format(err.messages?.[0] || err),
+					__('{0} Your changes are not saved.').format(
+						err.messages?.[0] || err
+					),
 					{ id: SAVE_FAILED_TOAST, duration: Infinity }
 				)
 			},
@@ -983,10 +1019,11 @@ const submitQuiz = ({ notify = true } = {}) => {
 	)
 		.then(() => saved)
 		.finally(() => {
-			saveInFlight = false
+			saveInFlight = null
 			// The doc is already replaced, so nothing is left to unmount these cards.
 			flushPendingCardOpens()
 		})
+	return saveInFlight
 }
 
 // One gate, canSave, because replacing the doc under an open card is the thing to avoid.
@@ -1040,6 +1077,11 @@ const calculateTotalMarks = () => {
 	return counted.reduce((total, row) => total + (Number(row.marks) || 0), 0)
 }
 
+// A new quiz's title changes on every keystroke, so its heading stays fixed.
+const pageTitle = computed(() =>
+	isNew.value ? __('New Quiz') : doc.value?.title || __('Quiz')
+)
+
 const breadcrumbs = computed(() => {
 	const crumbs = [
 		{
@@ -1068,3 +1110,11 @@ usePageMeta(() => {
 	}
 })
 </script>
+
+<style scoped>
+.manual-grading-alert > :deep([data-slot='dismiss']) {
+	top: 0.625rem;
+	right: auto;
+	inset-inline-end: 0.625rem;
+}
+</style>

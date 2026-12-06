@@ -1,10 +1,7 @@
-import { useTimeAgo } from '@vueuse/core'
 import dayjs, { serverTime } from '@/utils/dayjs'
 
 export function timeAgo(date) {
-	const value = serverTime(date)
-	if (dayjs.locale() === 'nl') return value.fromNow()
-	return useTimeAgo(value.toDate()).value
+	return serverTime(date).fromNow()
 }
 
 export function formatTime(timeString) {
@@ -29,11 +26,14 @@ export function formatNumber(number) {
 
 export function formatNumberIntoCurrency(number, currency) {
 	if (number) {
-		return number.toLocaleString(dayjs.locale() === 'nl' ? 'nl-NL' : 'en-IN', {
-			maximumFractionDigits: 0,
-			style: 'currency',
-			currency: currency,
-		})
+		return number.toLocaleString(
+			dayjs.locale() === 'nl' ? 'nl-NL' : 'en-IN',
+			{
+				maximumFractionDigits: 0,
+				style: 'currency',
+				currency: currency,
+			}
+		)
 	}
 	return ''
 }
@@ -41,7 +41,10 @@ export function formatNumberIntoCurrency(number, currency) {
 export function formatAmount(amount) {
 	if (amount > 999) {
 		const compact = (amount / 1000).toFixed(1)
-		return (dayjs.locale() === 'nl' ? compact.replace('.', ',') : compact) + 'k'
+		return (
+			(dayjs.locale() === 'nl' ? compact.replace('.', ',') : compact) +
+			'k'
+		)
 	}
 	return amount
 }

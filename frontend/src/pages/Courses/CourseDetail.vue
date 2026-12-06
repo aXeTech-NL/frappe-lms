@@ -25,7 +25,7 @@
 				/>
 				<Button
 					v-if="user.data?.is_moderator && !isMobile"
-					:variant="course.data?.published ? 'subtle' : 'solid'"
+					variant="subtle"
 					:theme="course.data?.published ? 'red' : 'gray'"
 					:loading="publishToggle.loading"
 					@click="togglePublishCourse"
@@ -43,6 +43,7 @@
 					<HeaderButton
 						:label="__('Save')"
 						variant="solid"
+						:loading="courseFormRef.isSaving"
 						@click="courseFormRef.submitCourse()"
 					/>
 				</ShortcutTooltip>
@@ -97,8 +98,34 @@
 				</template>
 			</template>
 			<Button
-				v-if="tab?.key === 'dashboard' && course.data && isMobile"
-				variant="outline"
+				v-if="
+					tab?.key === 'dashboard' && dashboardState === 'ready' && isMobile
+				"
+				variant="subtle"
+				class="!size-9"
+				:label="__('Export analytics')"
+				:tooltip="__('Export analytics')"
+				@click="exportAnalytics()"
+			>
+				<template #icon>
+					<span class="lucide-download size-4" />
+				</template>
+			</Button>
+			<Button
+				v-else-if="tab?.key === 'dashboard' && dashboardState === 'ready'"
+				variant="subtle"
+				@click="exportAnalytics()"
+			>
+				<template #prefix>
+					<span class="lucide-download size-4" />
+				</template>
+				{{ __('Export analytics') }}
+			</Button>
+			<Button
+				v-if="
+					tab?.key === 'dashboard' && dashboardState === 'ready' && isMobile
+				"
+				variant="solid"
 				class="!size-9"
 				:label="__('Enroll')"
 				:tooltip="__('Enroll')"
@@ -109,8 +136,8 @@
 				</template>
 			</Button>
 			<Button
-				v-else-if="tab?.key === 'dashboard' && course.data"
-				variant="outline"
+				v-else-if="tab?.key === 'dashboard' && dashboardState === 'ready'"
+				variant="solid"
 				@click="openEnrollForm()"
 			>
 				<template #prefix>
@@ -138,11 +165,11 @@
 					@click="courseEditorRef?.goPrev()"
 				>
 					<template #icon>
-						<span class="lucide-chevron-left size-4" />
+						<span class="lucide-chevron-left size-4 rtl:rotate-180" />
 					</template>
 				</Button>
 				<div
-					class="min-w-0 flex-1 text-center text-p-xs font-medium tabular-nums text-ink-gray-5"
+					class="min-w-0 flex-1 text-center text-p-xs font-medium tabular-nums text-ink-gray-6"
 				>
 					<span v-if="courseEditorRef?.lessonTotal">
 						{{ courseEditorRef?.lessonIndex }} /
@@ -157,7 +184,7 @@
 					@click="courseEditorRef?.goNext()"
 				>
 					<template #icon>
-						<span class="lucide-chevron-right size-4" />
+						<span class="lucide-chevron-right size-4 rtl:rotate-180" />
 					</template>
 				</Button>
 			</div>
@@ -212,11 +239,25 @@
 		</template>
 	</TabbedDetailPage>
 	<LessonHelp v-model="showLessonHelp" />
+	<ExportAnalyticsDialog
+		v-if="exportMounted"
+		v-model:open="showExport"
+		kind="course"
+		:name="courseName"
+	/>
 
 	<router-view />
 </template>
 <script setup lang="ts">
-import { computed, inject, markRaw, ref, useTemplateRef, watch } from 'vue'
+import {
+	computed,
+	inject,
+	markRaw,
+	provide,
+	ref,
+	useTemplateRef,
+	watch,
+} from 'vue'
 import type { ComputedRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { Router } from 'vue-router'
@@ -233,6 +274,8 @@ import type { FrappeResourceError } from 'frappe-ui'
 import { sessionStore } from '@/stores/session'
 import { useScreenSize } from '@/utils/composables'
 import { useTelemetry } from '@framework/ui/telemetry/index'
+import { useOnboarding } from '@framework/ui/components/Onboarding/index'
+import { seesOnboarding } from '@/utils/onboarding'
 import TabbedDetailPage from '@/components/Layouts/TabbedDetailPage.vue'
 import type { DetailTab } from '@/components/Layouts/TabbedDetailPage.vue'
 import CourseOverview from '@/pages/Courses/CourseOverview.vue'
@@ -241,9 +284,11 @@ import CourseDashboard from '@/pages/Courses/CourseDashboard.vue'
 import CourseEditor from '@/pages/Courses/CourseEditor.vue'
 import CourseForm from '@/pages/Courses/CourseForm.vue'
 import LessonHelp from '@/components/LessonHelp.vue'
+import ExportAnalyticsDialog from '@/components/Dashboard/ExportAnalyticsDialog.vue'
 import ShortcutTooltip from '@/components/ShortcutTooltip.vue'
 import HeaderButton from '@/components/HeaderButton.vue'
 import { openFormRoute } from '@/composables/useFormRoute'
+import { provideDashboardState } from '@/composables/dashboard/useDashboard'
 import type { CourseDetails, Resource, SessionUser } from '@/types'
 import { isInstructorOf } from '@/utils/instructors'
 
@@ -254,6 +299,8 @@ const router: Router = useRouter()
 const route = useRoute()
 const user = inject<SessionUser>('$user')!
 const { isMobile } = useScreenSize()
+
+const dashboardState = provideDashboardState()
 
 interface EditorSelection {
 	chapterNumber: string
@@ -319,6 +366,7 @@ type PublishResponse = {
 }
 
 const { capture } = useTelemetry()
+const onboarding = useOnboarding('learning')
 const publishToggle = createResource({
 	url: 'frappe.client.set_value',
 	makeParams() {
@@ -334,6 +382,8 @@ const publishToggle = createResource({
 		capture(published ? 'course_published' : 'course_unpublished', {
 			course: course.data?.name,
 		})
+		if (published && seesOnboarding(user.data))
+			onboarding?.updateOnboardingStep('publish_first_course')
 		toast.success(published ? __('Course published') : __('Course unpublished'))
 		const emptyQuizzes = data?.__onload?.quizzes_without_questions
 		if (emptyQuizzes?.length) {
@@ -369,6 +419,7 @@ const courseOptions = computed<CourseMenuItem[]>(() => {
 })
 
 function togglePublishCourse() {
+	if (publishToggle.loading) return
 	publishToggle.submit()
 }
 
@@ -383,6 +434,15 @@ function openEnrollForm() {
 		hash: route.hash,
 		query: { ...route.query },
 	})
+}
+
+const showExport = ref(false)
+// Mounted on first use: most visits to the dashboard never export.
+const exportMounted = ref(false)
+
+function exportAnalytics(): void {
+	exportMounted.value = true
+	showExport.value = true
 }
 
 const props = defineProps<{
@@ -402,6 +462,10 @@ const course = createResource({
 	auto: true,
 }) as Resource<CourseDetails | null>
 
+// Enrolling from the form in the <router-view> below moves the dashboard's
+// Enrolled stat; with no cache key the form cannot reach this resource itself.
+provide('reloadCourseDetails', () => course.reload())
+
 const tabs = computed<DetailTab[]>(() => [
 	{
 		key: 'overview',
@@ -410,6 +474,7 @@ const tabs = computed<DetailTab[]>(() => [
 		icon: 'lucide-list',
 		when: isAdmin.value,
 		flow: true,
+		rendersHeading: true,
 	},
 	{
 		key: 'dashboard',

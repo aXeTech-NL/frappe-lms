@@ -4,7 +4,7 @@
 		:title="view.title"
 		:description="
 			__(
-				'Your payment status and next step, together in your learning environment.',
+				'Your payment status and next step, together in your learning environment.'
 			)
 		"
 		:breadcrumb-route="{
@@ -28,7 +28,7 @@
 			>
 				{{
 					__(
-						'Payment confirmation is not available yet. Please check again; do not pay twice.',
+						'Payment confirmation is not available yet. Please check again; do not pay twice.'
 					)
 				}}
 			</p>
@@ -152,7 +152,7 @@ const view = computed(() => {
 			title: __('Ready to keep learning.'),
 			heading: __('Payment confirmed'),
 			message: __(
-				'Payment confirmed. Open the course to enroll or continue learning.',
+				'Payment confirmed. Open the course to enroll or continue learning.'
 			),
 			icon: CircleCheck,
 			iconClass: 'commerce-checkout__status-icon--success',
@@ -162,21 +162,21 @@ const view = computed(() => {
 			title: __('Payment not completed.'),
 			heading: __('No access granted'),
 			message: __(
-				'Payment was not completed. You have not received access from this order.',
+				'Payment was not completed. You have not received access from this order.'
 			),
 			icon: CircleX,
 			iconClass: 'commerce-checkout__status-icon--warning',
 		}
 	if (
 		['refunded', 'partially_charged_back', 'charged_back'].includes(
-			order.value?.status,
+			order.value?.status
 		)
 	)
 		return {
 			title: __('Payment reversed.'),
 			heading: __('Access from this order withdrawn'),
 			message: __(
-				'This payment was reversed. Access from this order has been withdrawn.',
+				'This payment was reversed. Access from this order has been withdrawn.'
 			),
 			icon: RotateCcw,
 			iconClass: 'commerce-checkout__status-icon--warning',
@@ -185,7 +185,7 @@ const view = computed(() => {
 		title: __('We are checking your payment.'),
 		heading: __('Awaiting confirmation'),
 		message: __(
-			'Your payment is awaiting confirmation. Returning from the payment provider does not confirm payment.',
+			'Your payment is awaiting confirmation. Returning from the payment provider does not confirm payment.'
 		),
 		icon: Clock3,
 		iconClass: '',

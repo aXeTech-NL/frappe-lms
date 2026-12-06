@@ -1,5 +1,8 @@
 <template>
-	<div v-if="reviews.data?.length || membership" class="mt-12">
+	<div
+		v-if="canReadReviews && (reviews.data?.length || membership)"
+		class="mt-12"
+	>
 		<div class="flex items-center justify-between gap-3 mb-8">
 			<div class="flex items-center gap-2">
 				<LucideStar class="size-5 text-transparent fill-ink-amber-7" />
@@ -7,17 +10,17 @@
 					{{ avg_rating ? formatRating(avg_rating) : '0' }}
 				</span>
 				<span class="text-lg text-ink-gray-7">
-					{{ __('course rating') }} &amp;
-					{{ reviews.data?.length || 0 }}
 					{{
 						(reviews.data?.length || 0) === 1
-							? __('user rating')
-							: __('user ratings')
+							? __('course rating & 1 user rating')
+							: __('course rating & {0} user ratings').format(
+									reviews.data?.length || 0
+							  )
 					}}
 				</span>
 			</div>
 			<Button
-				v-if="membership && !hasReviewed.data"
+				v-if="canCreateReview && membership && !hasReviewed.data"
 				class="text-p-base-medium"
 				@click="openReviewModal()"
 			>
@@ -54,7 +57,7 @@
 						>
 							{{ review.owner_details.full_name }}
 						</router-link>
-						<span class="text-ink-gray-5 shrink-0">
+						<span class="text-ink-gray-6 shrink-0">
 							{{ formatReviewDate(review.creation) }}
 						</span>
 					</div>
@@ -111,6 +114,7 @@ import { createResource, Button } from 'frappe-ui'
 import { computed, inject, reactive, ref, watch } from 'vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { formatRating } from '@/utils'
+import { hasDoctypePermission, hasLmsRole } from '@/utils/doctypePermissions'
 import ReviewModal from '@/components/Modals/ReviewModal.vue'
 import type dayjsType from 'dayjs'
 import type {
@@ -132,6 +136,16 @@ const props = defineProps<{
 	membership?: Membership | null
 }>()
 
+// Guests, and anyone without an LMS role, get the public list get_reviews serves
+// when the site allows guest access. An LMS role is gated on its LMS Course
+// Review DocPerms, so a site can turn reviews off for students.
+const canReadReviews = computed(
+	() => !hasLmsRole(user) || hasDoctypePermission(user, 'LMS Course Review')
+)
+const canCreateReview = computed(() =>
+	hasDoctypePermission(user, 'LMS Course Review', 'create')
+)
+
 const hasReviewed = createResource({
 	url: 'frappe.client.get_count',
 	cache: ['eligible_to_review', props.courseName, props.membership?.member],
@@ -142,7 +156,7 @@ const hasReviewed = createResource({
 			owner: props.membership?.member,
 		},
 	},
-	auto: user.data?.name ? true : false,
+	auto: Boolean(user.data?.name && canReadReviews.value),
 }) as Resource<number | null>
 
 const reviews = createResource({
@@ -151,13 +165,13 @@ const reviews = createResource({
 	makeParams() {
 		return { course: props.courseName }
 	},
-	auto: Boolean(props.courseName),
+	auto: Boolean(props.courseName && canReadReviews.value),
 }) as Resource<CourseReviewInfo[] | null>
 
 watch(
 	() => props.courseName,
 	() => {
-		if (props.courseName) reviews.reload()
+		if (props.courseName && canReadReviews.value) reviews.reload()
 	}
 )
 
@@ -190,11 +204,13 @@ function formatReviewDate(date: string) {
 	const d = dayjs(date)
 	const months = dayjs().diff(d, 'month')
 	if (months >= 1) {
-		return `${months} ${months === 1 ? __('month ago') : __('months ago')}`
+		return months === 1
+			? __('1 month ago')
+			: __('{0} months ago').format(months)
 	}
 	const days = dayjs().diff(d, 'day')
 	if (days >= 1) {
-		return `${days} ${days === 1 ? __('day ago') : __('days ago')}`
+		return days === 1 ? __('1 day ago') : __('{0} days ago').format(days)
 	}
 	return __('Today')
 }

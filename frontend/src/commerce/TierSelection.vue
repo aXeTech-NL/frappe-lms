@@ -13,7 +13,7 @@
 				<p class="commerce-checkout__lead">
 					{{
 						__(
-							'Compare the available tiers and select the access level that suits you.',
+							'Compare the available tiers and select the access level that suits you.'
 						)
 					}}
 				</p>
@@ -48,7 +48,7 @@
 						<p>
 							{{
 								__(
-									'Selecting a tier here does not start a subscription, charge a payment or change your access.',
+									'Selecting a tier here does not start a subscription, charge a payment or change your access.'
 								)
 							}}
 						</p>
@@ -65,14 +65,14 @@
 					<p>
 						{{
 							__('Required tier: {0} or higher').format(
-								options.data.course.required_tier,
+								options.data.course.required_tier
 							)
 						}}
 					</p>
 					<p class="commerce-checkout__muted">
 						{{
 							__(
-								'A tier does not replace course enrolment or other course requirements.',
+								'A tier does not replace course enrolment or other course requirements.'
 							)
 						}}
 					</p>
@@ -137,7 +137,7 @@
 					<p>
 						{{
 							__(
-								'Prices, billing periods and recurring payment consent will be shown here once subscription checkout is available.',
+								'Prices, billing periods and recurring payment consent will be shown here once subscription checkout is available.'
 							)
 						}}
 					</p>
@@ -175,7 +175,7 @@ const user = inject('$user')
 const route = useRoute()
 const selected = ref(null)
 const course = computed(() =>
-	typeof route.query.course === 'string' ? route.query.course : undefined,
+	typeof route.query.course === 'string' ? route.query.course : undefined
 )
 const options = createResource({ url: 'lms.lms_commerce.api.get_tier_options' })
 function load() {

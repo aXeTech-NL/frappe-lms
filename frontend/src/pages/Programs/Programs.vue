@@ -13,10 +13,24 @@
 		:loading="programs.list.loading || reloading"
 		:has-next-page="programs.hasNextPage"
 		v-model:page-length="pageLength"
-		empty-name="Programs"
+		:empty-name="__('Programs')"
 		empty-icon="lucide-graduation-cap"
+		:empty-title="emptyState?.title"
+		:empty-description="emptyState?.description"
+		:search-query="title"
 		@load-more="programs.next()"
+		@clear-filters="clearFilters"
 	>
+		<template v-if="emptyState" #empty-actions>
+			<EmptyStateActions
+				list="programs"
+				:tab="currentTab"
+				:create-label="__('New Program')"
+				docs="https://docs.frappe.io/learning/add-a-program"
+				@create="openForm('new')"
+			/>
+		</template>
+
 		<template #actions>
 			<Button
 				v-if="canCreateProgram()"
@@ -61,15 +75,21 @@
 				<div class="flex items-center gap-x-2 text-ink-gray-7">
 					<span class="lucide-book-open size-4" />
 					<span>
-						{{ row.course_count }}
-						{{ row.course_count == 1 ? __('Course') : __('Courses') }}
+						{{
+							row.course_count == 1
+								? __('1 course')
+								: __('{0} courses').format(row.course_count)
+						}}
 					</span>
 				</div>
 				<div class="flex items-center gap-x-2 text-ink-gray-7">
 					<span class="lucide-user size-4" />
 					<span>
-						{{ row.member_count || 0 }}
-						{{ row.member_count == 1 ? __('member') : __('members') }}
+						{{
+							row.member_count == 1
+								? __('1 member')
+								: __('{0} members').format(row.member_count || 0)
+						}}
 					</span>
 				</div>
 			</button>
@@ -97,6 +117,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { sessionStore } from '@/stores/session'
 import PageHeader from '@/components/Layouts/PageHeader.vue'
 import ListPage from '@/components/Layouts/ListPage.vue'
+import EmptyStateActions from '@/components/EmptyStateActions.vue'
 import StudentPrograms from '@/pages/Programs/StudentPrograms.vue'
 import { openFormRoute } from '@/composables/useFormRoute'
 
@@ -162,6 +183,11 @@ const pageLength = computed({
 const setFiltersFromQuery = () => {
 	let queries = new URLSearchParams(location.search)
 	title.value = queries.get('title') || ''
+}
+
+const clearFilters = () => {
+	title.value = ''
+	updatePrograms()
 }
 
 const updatePrograms = () => {
@@ -261,6 +287,30 @@ const programTabs = computed(() => [
 
 watch(currentTab, () => {
 	updatePrograms()
+})
+
+// What lands in this list and how to start it, for the person who would fill it;
+// learners keep the default wording.
+const emptyState = computed(() => {
+	if (!canCreateProgram()) return null
+	switch (currentTab.value) {
+		case 'published':
+			return {
+				title: __('Group courses into a program'),
+				description: __(
+					'A program puts courses in order, like a path for new hires or a full certification track.'
+				),
+			}
+		case 'unpublished':
+			return {
+				title: __('No unpublished programs'),
+				description: __(
+					'New programs wait here until you publish them, so learners only see finished paths.'
+				),
+			}
+		default:
+			return null
+	}
 })
 
 const canCreateProgram = () => {

@@ -13,6 +13,7 @@
 		</div>
 		<div v-if="assessments.data?.length" class="text-sm">
 			<ResponsiveListView
+				docked-banner
 				:columns="assessmentColumns"
 				:rows="assessments.data"
 				row-key="name"
@@ -35,6 +36,7 @@
 					<Button
 						variant="ghost"
 						:label="__('Delete')"
+						:loading="deleteAssessments.loading"
 						@click="removeAssessments(selections, unselectAll)"
 					>
 						<template #icon>
@@ -44,12 +46,19 @@
 				</template>
 			</ResponsiveListView>
 		</div>
-		<div v-else class="text-ink-gray-7">
-			{{ __('No assessments added to this batch') }}
-		</div>
+		<SectionEmptyState
+			v-else
+			icon="lucide-clipboard-list"
+			:message="
+				__(
+					'Add quizzes, assignments or programming exercises for students to complete during this batch.'
+				)
+			"
+		/>
 	</div>
 </template>
 <script setup>
+import SectionEmptyState from '@/components/SectionEmptyState.vue'
 import { createResource, Button, Badge } from 'frappe-ui'
 import { computed, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -115,6 +124,7 @@ const deleteAssessments = createResource({
 })
 
 const removeAssessments = (selections, unselectAll) => {
+	if (deleteAssessments.loading) return
 	deleteAssessments.submit(
 		{ assessments: Array.from(selections) },
 		{

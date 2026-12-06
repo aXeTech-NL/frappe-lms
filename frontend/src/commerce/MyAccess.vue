@@ -15,7 +15,7 @@
 			<p class="text-p-sm text-ink-gray-6">
 				{{
 					__(
-						'Your tiers and course access are shown here. Automatic subscriptions and billing are not connected yet.',
+						'Your tiers and course access are shown here. Automatic subscriptions and billing are not connected yet.'
 					)
 				}}
 			</p>

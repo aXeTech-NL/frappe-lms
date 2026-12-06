@@ -2,6 +2,7 @@
 	<FormShell
 		:title="isNew ? __('New Program') : __('Edit Program')"
 		size="2xl"
+		:message="refusal"
 		@close="close"
 	>
 		<template #header-action>
@@ -10,11 +11,8 @@
 			</Badge>
 		</template>
 		<template #default>
-			<div v-if="!canManageProgram" class="p-4 text-base text-ink-gray-6">
-				{{ __('You are not permitted to manage programs.') }}
-			</div>
-			<div v-else data-testid="program-fields" class="text-base">
-				<div class="grid grid-cols-1 md:grid-cols-2 gap-5 pb-5">
+			<div data-testid="program-fields" class="text-base">
+				<div class="space-y-5 pb-5">
 					<FormControl
 						v-model="program.name"
 						:label="__('Title')"
@@ -22,7 +20,7 @@
 						:required="true"
 						@change="dirty = true"
 					/>
-					<div class="flex flex-col space-y-3">
+					<div class="grid grid-cols-1 md:grid-cols-2 gap-5">
 						<FormControl
 							v-model="program.published"
 							:label="__('Published')"
@@ -85,7 +83,7 @@
 								</template>
 							</Draggable>
 						</ListRows>
-						<ListSelectBanner>
+						<ListSelectBanner class="lms-select-banner">
 							<template #actions="{ unselectAll, selections }">
 								<div class="flex gap-2">
 									<Button
@@ -101,9 +99,15 @@
 							</template>
 						</ListSelectBanner>
 					</ListView>
-					<div v-else class="text-ink-gray-7">
-						{{ __('No courses added yet.') }}
-					</div>
+					<SectionEmptyState
+						v-else
+						icon="lucide-book-open"
+						:message="
+							__(
+								'Add the courses learners take in this program, in the order they should take them.'
+							)
+						"
+					/>
 				</div>
 
 				<div>
@@ -114,7 +118,7 @@
 
 						<div class="flex gap-x-2">
 							<Button
-								v-if="(programMembers.data?.length ?? 0) > 0"
+								v-if="savedMembers.length > 0"
 								@click="
 									() => {
 										showProgressDialog = true
@@ -135,6 +139,7 @@
 						</div>
 					</div>
 					<ResponsiveListView
+						docked-banner
 						v-if="program.program_members?.length > 0"
 						:columns="memberColumns"
 						:rows="program.program_members"
@@ -153,9 +158,15 @@
 							</Button>
 						</template>
 					</ResponsiveListView>
-					<div v-else class="text-ink-gray-7">
-						{{ __('No members added yet.') }}
-					</div>
+					<SectionEmptyState
+						v-else
+						icon="lucide-users"
+						:message="
+							__(
+								'Add the people who should take this program. They get every course in it.'
+							)
+						"
+					/>
 				</div>
 			</div>
 			<Dialog
@@ -193,7 +204,7 @@
 							:label="__('Program Member')"
 							:onCreate="
 								(value: string, close: () => void) =>
-									openSettings('Members', close)
+									openSettings('members', close)
 							"
 						/>
 					</div>
@@ -203,31 +214,31 @@
 			<ProgramProgressSummary
 				v-model="showProgressDialog"
 				:programName="programId"
-				:programMembers="programMembers.data || []"
+				:programMembers="savedMembers"
 			/>
 		</template>
 		<template #actions>
-			<div v-if="canManageProgram" class="flex items-center justify-end gap-2">
-				<HeaderButton
-					v-if="!isNew"
-					data-testid="program-delete"
-					:label="__('Delete program')"
-					icon="lucide-trash-2"
-					variant="outline"
-					theme="red"
-					@click="deleteProgram()"
-				/>
-				<HeaderButton
-					data-testid="program-save"
-					:label="isNew ? __('Create') : __('Save')"
-					variant="solid"
-					@click="saveProgram()"
-				/>
-			</div>
+			<HeaderButton
+				v-if="!isNew"
+				data-testid="program-delete"
+				:label="__('Delete program')"
+				icon="lucide-trash-2"
+				variant="outline"
+				theme="red"
+				@click="deleteProgram()"
+			/>
+			<HeaderButton
+				data-testid="program-save"
+				:label="isNew ? __('Create') : __('Save')"
+				variant="solid"
+				:loading="saving"
+				@click="saveProgram()"
+			/>
 		</template>
 	</FormShell>
 </template>
 <script setup lang="ts">
+import SectionEmptyState from '@/components/SectionEmptyState.vue'
 import {
 	Badge,
 	Button,
@@ -259,6 +270,7 @@ import ResponsiveListView from '@/components/ResponsiveListView.vue'
 import Draggable from 'vuedraggable'
 import ProgramProgressSummary from '@/components/Programs/ProgramProgressSummary.vue'
 import { resourceErrorMessage, submitResource } from '@/utils/resource'
+import { withoutSelectedRows } from '@/utils/programSelection'
 
 const showFormDialog = ref(false)
 const currentForm = ref<'course' | 'member'>('course')
@@ -308,6 +320,12 @@ const canManageProgram = computed(() => {
 	return Boolean(user.data?.is_moderator || user.data?.is_instructor)
 })
 
+const refusal = computed(() =>
+	canManageProgram.value
+		? null
+		: __('You are not permitted to manage programs.')
+)
+
 const program = ref<Program>({
 	name: '',
 	title: '',
@@ -356,17 +374,6 @@ const programCourses = createListResource({
 	},
 })
 
-const programMembers = createListResource({
-	doctype: 'LMS Program Member',
-	pageLength: 99999,
-	fields: ['member', 'full_name', 'progress', 'name'],
-	parent: 'LMS Program',
-	orderBy: 'creation desc',
-	onSuccess(data: ProgramMember[]) {
-		program.value.program_members = data
-	},
-})
-
 const fetchCourses = () => {
 	programCourses.update({
 		filters: {
@@ -378,25 +385,21 @@ const fetchCourses = () => {
 	programCourses.reload()
 }
 
-const fetchMembers = () => {
-	programMembers.update({
-		filters: {
-			parent: programId.value,
-			parenttype: 'LMS Program',
-			parentfield: 'program_members',
-		},
-	})
-	programMembers.reload()
-}
+// Members come from the doc: the child list API drops permlevel-1 fields.
+const savedMembers = computed<ProgramMember[]>(() =>
+	[...(programDoc?.doc?.program_members ?? [])].sort((a, b) =>
+		String(b.creation).localeCompare(String(a.creation))
+	)
+)
 
-// Only the scalar fields. The two child tables belong to the list resources
-// above, whose responses can land either side of this one — copying them out of
-// the document would let whichever arrived first win.
+// The scalar fields and the members. Courses belong to their list resource
+// above, whose response can land either side of this one.
 const applyDoc = (doc: Program) => {
 	program.value.name = doc.name
 	program.value.title = doc.title
 	program.value.published = Boolean(doc.published)
 	program.value.enforce_course_order = Boolean(doc.enforce_course_order)
+	program.value.program_members = savedMembers.value
 	dirty.value = false
 }
 
@@ -408,7 +411,6 @@ watch(
 	() => {
 		if (isNew.value) return
 		fetchCourses()
-		fetchMembers()
 	},
 	{ immediate: true }
 )
@@ -425,8 +427,12 @@ const validateTitle = () => {
 	program.value.name = sanitizeOnWrite(program.value.name.trim())
 }
 
+const saving = computed(
+	() => programs.insert.loading || programs.setValue.loading
+)
+
 const saveProgram = () => {
-	if (!canManageProgram.value) return
+	if (!canManageProgram.value || saving.value) return
 	validateTitle()
 	if (isNew.value) createNewProgram()
 	else updateProgram()
@@ -557,12 +563,16 @@ const remove = (
 ) => {
 	const selectionsArray = Array.from(selections)
 	if (type === 'courses') {
-		program.value.program_courses = program.value.program_courses.filter(
-			(c: any) => !selectionsArray.includes(c.name || c.course)
+		program.value.program_courses = withoutSelectedRows(
+			program.value.program_courses,
+			selectionsArray,
+			['name', 'course']
 		)
 	} else {
-		program.value.program_members = program.value.program_members.filter(
-			(m: any) => !selectionsArray.includes(m.name || m.member)
+		program.value.program_members = withoutSelectedRows(
+			program.value.program_members,
+			selectionsArray,
+			['name', 'member']
 		)
 	}
 	dirty.value = true
@@ -582,7 +592,7 @@ const deleteProgram = () => {
 				theme: 'red',
 				variant: 'solid',
 				onClick({ close: closeDialog }: { close: () => void }) {
-					submitResource(programs.delete, programId.value, {
+					return submitResource(programs.delete, programId.value, {
 						onSuccess() {
 							toast.success(__('Program deleted successfully'))
 							emit('saved')
@@ -603,7 +613,7 @@ const deleteProgram = () => {
 const courseColumns = computed(() => {
 	return [
 		{
-			label: 'Title',
+			label: __('Title'),
 			key: isNew.value ? 'course' : 'course_title',
 			width: 1,
 		},
@@ -613,13 +623,13 @@ const courseColumns = computed(() => {
 const memberColumns = computed(() => {
 	return [
 		{
-			label: 'Member',
+			label: __('Member'),
 			key: 'member',
 			width: 3,
 			align: 'left',
 		},
 		{
-			label: 'Full Name',
+			label: __('Full Name'),
 			key: 'full_name',
 			width: 3,
 			align: 'left',

@@ -13,6 +13,7 @@
 		</div>
 		<div v-if="courses.data?.length" class="text-sm">
 			<ResponsiveListView
+				docked-banner
 				:columns="courseColumns"
 				:rows="courses.data"
 				row-key="name"
@@ -23,6 +24,7 @@
 					<Button
 						variant="ghost"
 						:label="__('Delete selected courses')"
+						:loading="courses.delete.loading"
 						@click="removeCourses(selections, unselectAll)"
 					>
 						<template #icon>
@@ -32,12 +34,19 @@
 				</template>
 			</ResponsiveListView>
 		</div>
-		<div v-else class="text-ink-gray-7">
-			{{ __('No courses added to this batch') }}
-		</div>
+		<SectionEmptyState
+			v-else
+			icon="lucide-book-open"
+			:message="
+				__(
+					'Add the courses this batch works through. Students get access to each one when they enroll.'
+				)
+			"
+		/>
 	</div>
 </template>
 <script setup>
+import SectionEmptyState from '@/components/SectionEmptyState.vue'
 import { computed, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { openBatchForm } from '@/composables/useBatchForms'
@@ -96,7 +105,10 @@ const listOptions = computed(() => ({
 	}),
 }))
 
+// One delete resource runs the deletes back to back. Its loading drops only
+// between microtasks, so no click lands between two deletes.
 const removeCourses = async (selections, unselectAll) => {
+	if (courses.delete.loading) return
 	for (const course of selections) {
 		await courses.delete.submit(course)
 	}

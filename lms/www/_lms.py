@@ -1,18 +1,23 @@
 import re
 
 import frappe
+import frappe.translate
 from bs4 import BeautifulSoup
 from frappe import _
 from frappe.core.api.file import get_max_file_size
 from frappe.translate import get_user_lang
-from frappe.utils import get_system_timezone
+from frappe.utils import get_build_version, get_system_timezone
 from frappe.utils.data import escape_html
-from frappe.utils.jinja_globals import is_rtl
 from frappe.utils.telemetry import capture
 
 from lms.lms.api import can_see_job
 from lms.lms.permissions import can_access_course, can_author_batch
-from lms.lms.utils import get_lms_path, get_lms_route
+from lms.lms.utils import (
+	get_lms_path,
+	get_lms_route,
+	resolve_text_direction,
+	warn_if_lms_path_differs_from_routes,
+)
 
 no_cache = 1
 
@@ -34,6 +39,9 @@ def get_context():
 
 
 def get_boot():
+	warn_if_lms_path_differs_from_routes()
+	lang = get_user_lang()
+
 	return frappe._dict(
 		{
 			"read_only_mode": frappe.flags.read_only,
@@ -41,12 +49,29 @@ def get_boot():
 			"max_file_size": get_max_file_size(),
 			"site_name": frappe.local.site,
 			"lms_path": get_lms_path(),
-			"lang": get_user_lang(),
-			"text_direction": "rtl" if is_rtl() else "ltr",
+			"lang": lang,
+			"text_direction": resolve_text_direction(lang),
+			"translations_url": translations_url(),
+			"translations_version": translations_version(),
 			"date_format": frappe.get_system_settings("date_format"),
 			"timezone": {"system": get_system_timezone()},
 		}
 	)
+
+
+def translations_url() -> str:
+	"""Where the page loads its UI translations from. Frappe's cached endpoint is newer than
+	Frappe 16, so on 16 the app's own endpoint serves them."""
+	if hasattr(frappe.translate, "get_boot_translations"):
+		return "/api/method/frappe.translate.get_boot_translations"
+	return "/api/method/lms.lms.api.get_translations"
+
+
+def translations_version() -> str:
+	"""The key the browser caches the translations under. Frappe 16 has no translation
+	version, so the build version stands in."""
+	get_version = getattr(frappe.translate, "get_translation_version", None)
+	return get_version() if get_version else get_build_version()
 
 
 def get_meta(app_path, title, favicon):
@@ -323,8 +348,8 @@ def get_meta_from_document(app_path):
 			"link": get_lms_route("assignments"),
 		}
 
-	if re.match(r"^assignments/[^/]+$", app_path):
-		assignment_name = app_path.split("/")[1]
+	if re.match(r"^assignments/edit/[^/]+$", app_path):
+		assignment_name = app_path.split("/")[2]
 		assignment = frappe.db.get_value(
 			"LMS Assignment",
 			assignment_name,
@@ -338,7 +363,7 @@ def get_meta_from_document(app_path):
 			return {
 				"title": assignment.title,
 				"keywords": assignment.title,
-				"link": get_lms_route(f"assignments/{assignment_name}"),
+				"link": get_lms_route(f"assignments/edit/{assignment_name}"),
 			}
 
 	if app_path == "programs":

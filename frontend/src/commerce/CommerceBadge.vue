@@ -10,5 +10,5 @@ import { Badge } from 'frappe-ui'
 import type { CommerceAccess } from './access'
 
 const props = defineProps<{ access?: CommerceAccess | null }>()
-const theme = computed(() => props.access?.allowed ? 'green' : 'orange')
+const theme = computed(() => (props.access?.allowed ? 'green' : 'orange'))
 </script>

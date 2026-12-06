@@ -10,8 +10,10 @@
 		:has-next-page="applications.hasNextPage"
 		:list-options="{ showTooltip: false, selectable: false }"
 		v-model:page-length="pageLength"
-		empty-name="Job Applications"
+		:empty-name="__('Job Applications')"
 		empty-icon="lucide-briefcase"
+		:empty-title="emptyState?.title"
+		:empty-description="emptyState?.description"
 		@load-more="applications.next()"
 	>
 		<template #filters>
@@ -77,11 +79,6 @@
 				:placeholder="__('Enter email subject')"
 				required
 			/>
-			<FormControl
-				v-model="emailForm.replyTo"
-				:label="__('Reply To')"
-				:placeholder="__('Enter reply to email')"
-			/>
 			<div>
 				<InputLabel
 					:id="messageLabelId"
@@ -94,7 +91,7 @@
 					@change="(val) => (emailForm.message = val)"
 					:editable="true"
 					:fixedMenu="true"
-					editorClass="prose-sm max-w-none border-b border-x border-outline-elevation-2 bg-surface-gray-2 rounded-b-5 py-1 px-2 min-h-[7rem]"
+					minHeight="7rem"
 				/>
 			</div>
 		</div>
@@ -119,6 +116,7 @@ import { sessionStore } from '../stores/session'
 import ListPage from '@/components/Layouts/ListPage.vue'
 import RichTextEditor from '@/components/RichTextEditor.vue'
 import { openExternal } from '@/utils/openExternal'
+import { submitResource } from '@/utils/resource'
 
 const dayjs = inject('$dayjs')
 const { brand } = sessionStore()
@@ -130,7 +128,6 @@ const pageLength = ref(24)
 const emailForm = reactive({
 	subject: '',
 	message: '',
-	replyTo: '',
 })
 
 const props = defineProps({
@@ -180,7 +177,7 @@ const totalApplications = createResource({
 	auto: true,
 	cache: ['totalApplications', props.job],
 	onError(err) {
-		toast.error(err.messages?.[0] || err)
+		toast.error(err.messages?.[0] || err.message)
 		console.error('Error fetching total applications:', err)
 	},
 })
@@ -208,21 +205,23 @@ const emailResource = createResource({
 			application: selectedApplicant.value.name,
 			subject: emailForm.subject,
 			message: emailForm.message,
-			reply_to: emailForm.replyTo || null,
 		}
 	},
 })
 
 const openEmailModal = (applicant) => {
 	selectedApplicant.value = applicant
-	emailForm.subject = `Job Application for ${applications.data?.[0]?.job_title} - ${applicant.full_name}`
-	emailForm.replyTo = ''
+	emailForm.subject = __('Job Application for {0} - {1}').format(
+		applications.data?.[0]?.job_title,
+		applicant.full_name
+	)
 	emailForm.message = ''
 	showEmailModal.value = true
 }
 
 const sendEmail = (close) => {
-	emailResource.submit(
+	return submitResource(
+		emailResource,
 		{},
 		{
 			validate() {
@@ -238,7 +237,7 @@ const sendEmail = (close) => {
 				close()
 			},
 			onError: (err) => {
-				toast.error(err.messages?.[0] || err)
+				toast.error(err.messages?.[0] || err.message)
 			},
 		}
 	)
@@ -265,6 +264,14 @@ const getActionOptions = (row) => {
 	return options
 }
 
+// Only the job's poster and moderators reach this page.
+const emptyState = {
+	title: __('No applications yet'),
+	description: __(
+		'People who apply to this job show up here. Share the job link to reach more applicants.'
+	),
+}
+
 const breadcrumbs = computed(() => [
 	{ label: __('Jobs'), route: { name: 'Jobs' } },
 	{
@@ -276,7 +283,9 @@ const breadcrumbs = computed(() => [
 
 const applicationCountLabel = computed(() => {
 	const count = totalApplications.data ?? 0
-	return `${count} ${count === 1 ? __('Application') : __('Applications')}`
+	return count === 1
+		? __('1 application')
+		: __('{0} applications').format(count)
 })
 
 const applicationColumns = computed(() => {
@@ -321,7 +330,7 @@ const applicantRows = computed(() => {
 
 usePageMeta(() => {
 	return {
-		title: `Applications - ${applications.data?.[0]?.job_title}`,
+		title: __('Applications - {0}').format(applications.data?.[0]?.job_title),
 		icon: brand.favicon,
 	}
 })

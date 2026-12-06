@@ -8,7 +8,10 @@ const { passthrough, outline } = vi.hoisted(() => ({
 }))
 
 vi.mock('frappe-ui', () => ({
-	Badge: passthrough,
+	Alert: {
+		props: ['title', 'description'],
+		template: `<div class="alert">{{ title }} {{ description }}</div>`,
+	},
 	Button: { template: `<button><slot name="prefix" /><slot /></button>` },
 	Tooltip: passthrough,
 	call: vi.fn(),
@@ -96,5 +99,28 @@ describe('the learner progress in the course side card', () => {
 		])
 
 		expect(wrapper.text()).toContain('4 of 15 lessons completed')
+	})
+})
+
+// Guards the self-learning-off message overflowing the side card as a one-line
+// badge. Added on quiz-no-access-message.
+describe('a course without self-enrollment', () => {
+	it('does not replace a Commerce denial with the native contact action', () => {
+		const wrapper = mountWith({
+			disable_self_learning: 1,
+			commerce: { handled: true, allowed: false, offers: [] },
+		}, [])
+		expect(wrapper.text()).toContain('Currently unavailable')
+		expect(wrapper.text()).not.toContain('Contact the Administrator to enroll for this course')
+		expect(wrapper.text()).not.toContain('Enroll Now')
+	})
+
+	it('tells the learner to ask the administrator', () => {
+		const wrapper = mountWith({ disable_self_learning: 1 }, [])
+
+		expect(wrapper.find('.alert').exists()).toBe(true)
+		expect(wrapper.text()).toContain(
+			'Contact the Administrator to enroll for this course'
+		)
 	})
 })

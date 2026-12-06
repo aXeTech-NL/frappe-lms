@@ -1,16 +1,35 @@
 <template>
 	<ListPage
 		:breadcrumbs="breadcrumbs"
-		:title="__('{0} {1} Jobs').format(jobCount.data ?? 0, activeTab)"
+		:title="
+			activeTab === 'Open'
+				? __('{0} Open Jobs').format(jobCount.data ?? 0)
+				: __('{0} Closed Jobs').format(jobCount.data ?? 0)
+		"
 		:rows="jobs.data || []"
 		:total-count="jobCount.data ?? 0"
 		:loading="jobs.list.loading"
 		:has-next-page="jobs.hasNextPage"
 		v-model:page-length="pageLength"
-		empty-name="Job Openings"
+		:empty-name="__('Job Openings')"
 		empty-icon="lucide-briefcase"
+		:empty-title="emptyState?.title"
+		:empty-description="emptyState?.description"
+		:search-query="searchQuery"
+		:filtered="Boolean(country || jobType?.trim() || workMode?.trim())"
 		@load-more="jobs.next()"
+		@clear-filters="clearFilters"
 	>
+		<template v-if="emptyState" #empty-actions>
+			<EmptyStateActions
+				list="jobs"
+				:tab="activeTab"
+				:create-label="__('New Job')"
+				:route="{ name: 'JobForm', params: { jobName: 'new' } }"
+				docs="https://docs.frappe.io/learning/job-listing/create-a-job-listing"
+			/>
+		</template>
+
 		<template #actions>
 			<Button
 				v-if="
@@ -53,17 +72,20 @@
 				doctype="Country"
 				v-model="country"
 				:placeholder="__('Country')"
+				:aria-label="__('Country')"
 			/>
 			<Select
 				v-model="jobType"
 				:options="jobTypes"
 				:placeholder="__('Type')"
+				:aria-label="__('Type')"
 				@update:modelValue="updateJobs"
 			/>
 			<Select
 				v-model="workMode"
 				:options="workModes"
 				:placeholder="__('Work Mode')"
+				:aria-label="__('Work Mode')"
 				@update:modelValue="updateJobs"
 			/>
 		</template>
@@ -97,6 +119,7 @@ import JobCard from '@/components/JobCard.vue'
 import Link from '@/components/Controls/Link.vue'
 import Select from '@/components/Controls/Select.vue'
 import ListPage from '@/components/Layouts/ListPage.vue'
+import EmptyStateActions from '@/components/EmptyStateActions.vue'
 
 const user = inject('$user')
 const jobType = ref(null)
@@ -179,6 +202,16 @@ const pageLength = computed({
 	},
 })
 
+const clearFilters = () => {
+	// Country and search are watched and reload on their own.
+	const watchedChange = Boolean(country.value || searchQuery.value)
+	jobType.value = null
+	workMode.value = null
+	country.value = null
+	searchQuery.value = ''
+	if (!watchedChange) updateJobs()
+}
+
 const updateJobs = () => {
 	updateFilters()
 	jobs.update({
@@ -237,13 +270,35 @@ watch(activeTab, () => {
 	updateJobs()
 })
 
-watch(country, () => {
+// Watch, not a listener. TextInput emits on both input and change. One
+// watcher, so clearing both in the same tick reloads once.
+watch([country, searchQuery], () => {
 	updateJobs()
 })
 
-// Watch, not a listener. TextInput emits on both input and change.
-watch(searchQuery, () => {
-	updateJobs()
+// What lands in this list and how to start it, for the person who would fill it;
+// learners keep the default wording.
+const emptyState = computed(() => {
+	if (!(user.data?.name && settings.data?.allow_job_posting && !readOnlyMode))
+		return null
+	switch (activeTab.value) {
+		case 'Open':
+			return {
+				title: __('Post a job'),
+				description: __(
+					'Share openings with the people who learn on your site, from internships to full-time roles.'
+				),
+			}
+		case 'Closed':
+			return {
+				title: __('No closed jobs'),
+				description: __(
+					'Jobs you close move here, so you keep a record of past openings.'
+				),
+			}
+		default:
+			return null
+	}
 })
 
 const tabs = computed(() => {

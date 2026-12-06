@@ -228,11 +228,18 @@ class TestCourseAccessPolicyIntegration(BaseTestUtils):
 		provider.assert_not_called()
 
 	def test_scorm_renderer_uses_lesson_consume_policy(self):
-		frappe.db.set_value("Course Chapter", self.chapter.name, "is_scorm_package", 1)
+		package = "policy-package"
+		frappe.db.set_value(
+			"Course Chapter",
+			self.chapter.name,
+			{"is_scorm_package": 1, "scorm_package_path": f"/scorm/{self.course.name}/{package}"},
+		)
 		frappe.set_user(self.student.email)
-		renderer = SCORMRenderer(path=f"scorm/{self.course.name}/{self.chapter.title}/index.html")
+		renderer = SCORMRenderer(path=f"scorm/{self.course.name}/{package}/index.html")
+		with configured_policy(Mock(return_value=True)):
+			renderer._check_permission(self.course.name, package)
 		with configured_policy(Mock(return_value=False)), self.assertRaises(frappe.PermissionError):
-			renderer._check_permission()
+			renderer._check_permission(self.course.name, package)
 
 	def test_enrolled_instructor_bypasses_progress_policy(self):
 		self._create_enrollment(self.instructor.email, self.course.name)
@@ -298,12 +305,33 @@ class TestCourseAccessPolicyIntegration(BaseTestUtils):
 			"LMS Quiz", self.quiz.name, ["lesson", "course", "passing_percentage"], as_dict=True
 		)
 		with configured_policy(provider):
-			save_progress_after_quiz(quiz_details, 100)
+			save_progress_after_quiz(quiz_details)
 		self.assertFalse(
 			frappe.db.exists(
 				"LMS Course Progress", {"lesson": self.lesson.name, "member": self.student.email}
 			)
 		)
+
+	def test_allowed_policy_preserves_upstream_video_completion_gate(self):
+		frappe.set_user(self.student.email)
+		quiz_details = frappe._dict(lesson=self.lesson.name, course=self.course.name)
+		for policy in (None, True):
+			for held_by_video in (False, True):
+				with (
+					self.subTest(policy=policy, held_by_video=held_by_video),
+					configured_policy(Mock(return_value=policy)),
+					patch(
+						"lms.lms.doctype.lms_quiz.lms_quiz.video_holds_completion",
+						return_value=held_by_video,
+					) as video_gate,
+					patch("lms.lms.doctype.lms_quiz.lms_quiz.save_progress") as write_progress,
+				):
+					save_progress_after_quiz(quiz_details)
+					video_gate.assert_called_once_with(self.lesson.name)
+					if held_by_video:
+						write_progress.assert_not_called()
+					else:
+						write_progress.assert_called_once_with(self.lesson.name, self.course.name)
 
 	def test_no_provider_preserves_native_answer_oracle_denial(self):
 		frappe.db.set_value("LMS Quiz", self.quiz.name, "show_answers", 1)

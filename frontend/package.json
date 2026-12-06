@@ -15,6 +15,7 @@
 	"dependencies": {
 		"@codemirror/lang-html": "^6.4.9",
 		"@codemirror/lang-javascript": "^6.2.2",
+		"@codemirror/lang-python": "^6.1.6",
 		"@codemirror/state": "^6.0.0",
 		"@codemirror/view": "^6.0.0",
 		"@editorjs/editorjs": "2.29.0",
@@ -26,6 +27,7 @@
 		"@editorjs/simple-image": "1.6.0",
 		"@editorjs/table": "2.4.2",
 		"@framework/ui": "link:../../frappe/ui",
+		"@frappe/cloud-sdk": "0.6.0",
 		"@headlessui/vue": "1.7.23",
 		"@vueuse/core": "^14.1.0",
 		"dayjs": "1.11.10",
@@ -41,6 +43,7 @@
 		"pdfjs-dist": "4.10.38",
 		"pinia": "2.0.33",
 		"plyr": "3.7.8",
+		"reka-ui": "^2.9.9",
 		"socket.io-client": "4.7.2",
 		"typescript": "5.7.2",
 		"vue": "^3.5.27",

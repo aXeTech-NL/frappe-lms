@@ -31,7 +31,7 @@
 	<SettingsLayout
 		v-else-if="!setup.loading"
 		:title="__(label)"
-		:description="__(description)"
+		:description="description ? __(description) : ''"
 	>
 		<template #title-badge>
 			<Badge
@@ -57,7 +57,7 @@
 			v-else
 			:missing="missingApp"
 			:loading="enableIntegration.loading"
-			@enable="enableIntegration.submit()"
+			@enable="enable"
 		/>
 	</SettingsLayout>
 </template>
@@ -76,7 +76,7 @@
 import { Badge, createResource, toast } from 'frappe-ui'
 import type { FrappeResourceError } from 'frappe-ui'
 import { computed, ref } from 'vue'
-import SettingsLayout from '@/components/Layouts/SettingsLayout.vue'
+import SettingsLayout from '@/components/Layouts/settings/desktop/SettingsLayout.vue'
 import RavenSetupRow from './RavenSetupRow.vue'
 import WorkspaceList from './WorkspaceList.vue'
 import WorkspaceView from './WorkspaceView.vue'
@@ -86,7 +86,7 @@ import type { RavenSetupState } from '@/types'
 
 // Settings.vue passes every panel a label/description; declaring them keeps them out
 // of $attrs, where `description` would fall through and override SettingsLayout's.
-defineProps<{ label: string; description: string }>()
+defineProps<{ label: string; description?: string }>()
 
 // Endpoints are System Manager-only but Settings opens for any moderator. Its own
 // state, else they get the "not set up" card telling them to fix what they can't.
@@ -135,6 +135,11 @@ const enableIntegration = createResource({
 		toast.error(err?.messages?.[0] ?? __('Could not enable the integration'))
 	},
 })
+
+function enable(): void {
+	if (enableIntegration.loading) return
+	enableIntegration.submit()
+}
 
 /** Which of the three screens is showing. A channel always has a workspace behind it. */
 type Screen = 'list' | 'workspace' | 'channel'

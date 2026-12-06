@@ -1,254 +1,176 @@
 <template>
-	<div
-		class="flex h-full flex-col justify-between transition-all duration-300 ease-in-out border-e bg-surface-sidebar overflow-x-hidden"
-		:class="sidebarStore.isSidebarCollapsed ? 'w-14' : 'w-56'"
+	<Sidebar
+		:collapsed="sidebarStore.isSidebarCollapsed"
+		width="14rem"
+		:ariaLabel="__('Main')"
+		class="border-e"
+		@update:collapsed="setCollapsed"
 	>
-		<div
-			class="flex flex-col overflow-y-auto flex-1 min-h-0"
-			:class="sidebarStore.isSidebarCollapsed ? 'items-center' : ''"
-		>
-			<UserDropdown :isCollapsed="sidebarStore.isSidebarCollapsed" />
-			<div class="flex flex-col" v-if="sidebarSettings.data">
-				<div v-for="link in sidebarLinks" class="mx-2 my-2.5">
-					<div
-						v-if="!link.hideLabel"
-						class="mb-2 mt-3 flex cursor-pointer gap-1.5 px-1 text-p-base-medium text-ink-gray-5 transition-all duration-300 ease-in-out"
-					>
-						<span>{{ __(link.label) }}</span>
-					</div>
-					<nav class="space-y-1">
-						<div v-for="item in link.items">
-							<SidebarLink
-								:link="item"
-								:isCollapsed="sidebarStore.isSidebarCollapsed"
-							/>
-						</div>
-					</nav>
-				</div>
-			</div>
-			<div
-				v-if="sidebarSettings.data?.web_pages?.length || isModerator"
-				class="mt-4"
-			>
-				<div
-					class="flex items-center justify-between pe-2 cursor-pointer"
-					:class="sidebarStore.isSidebarCollapsed ? 'ps-3' : 'ps-4'"
-					@click="toggleWebPages"
-				>
-					<div
-						v-if="!sidebarStore.isSidebarCollapsed"
-						class="flex items-center text-ink-gray-5 my-1"
-					>
-						<span class="grid h-5 w-6 flex-shrink-0 place-items-center">
-							<span
-								class="lucide-chevron-right h-4 w-4 text-ink-gray-9 transition-all duration-300 ease-in-out"
-								:class="{
-									'rotate-90': !sidebarStore.isWebpagesCollapsed,
-									'rtl:rotate-180': sidebarStore.isWebpagesCollapsed,
-								}"
-							/>
-						</span>
-						<span class="ms-2">
-							{{ __('More') }}
-						</span>
-					</div>
-					<Button
-						v-if="isModerator && !readOnlyMode"
-						variant="ghost"
-						@click="openPageModal()"
-					>
-						<template #icon>
-							<span class="lucide-plus h-4 w-4 text-ink-gray-7" />
-						</template>
-					</Button>
-				</div>
-				<div
-					v-if="sidebarSettings.data?.web_pages?.length"
-					class="flex flex-col transition-all duration-300 ease-in-out"
-					:class="!sidebarStore.isWebpagesCollapsed ? 'block' : 'hidden'"
-				>
-					<div
-						v-for="link in sidebarSettings.data.web_pages"
-						class="mx-2 my-0.5"
+		<UserDropdown />
+		<ScrollArea class="min-h-0 flex-1" viewportClass="px-2 pt-2">
+			<div v-if="sidebarSettings.data" class="flex flex-col gap-0.5">
+				<template v-for="row in sidebarRows" :key="row.key">
+					<div v-if="row.kind === 'gap'" class="h-2.5" aria-hidden="true" />
+					<SidebarSection
+						v-else-if="row.kind === 'accordion'"
+						:label="__(row.label)"
+						collapsible
+						:collapsed="!sidebarStore.isGroupOpen(row.key)"
+						@update:collapsed="sidebarStore.toggleGroup(row.key)"
 					>
 						<SidebarLink
-							:link="link"
-							:isCollapsed="sidebarStore.isSidebarCollapsed"
-							:showControls="isModerator ? true : false"
-							@openModal="openPageModal"
-							@deletePage="deletePage"
+							v-for="item in row.items"
+							:key="item.key"
+							:link="item.link"
 						/>
-					</div>
-				</div>
+					</SidebarSection>
+					<SidebarLink v-else :link="row.link" />
+				</template>
 			</div>
-		</div>
-		<div class="m-2 flex flex-col gap-1">
+		</ScrollArea>
+		<div class="mt-auto flex flex-col gap-1 px-2 pb-2">
 			<div
 				v-if="readOnlyMode && !sidebarStore.isSidebarCollapsed"
 				class="z-10 m-2 bg-surface-elevation-2 py-2.5 px-3 text-p-xs text-ink-gray-7 rounded-5"
 			>
-				{{
-					__(
-						'This site is being updated. You will not be able to make any changes. Full access will be restored shortly.'
-					)
-				}}
+				{{ readOnlyNotice }}
 			</div>
-			<div
-				v-if="
-					isStudent && !profileIsComplete && !sidebarStore.isSidebarCollapsed
-				"
-				class="flex flex-col gap-3 text-ink-gray-9 py-2.5 px-3 bg-surface-base shadow-sm rounded-5"
-			>
-				<div class="flex flex-col text-p-sm gap-1">
-					<div class="inline-flex gap-1">
-						<span class="lucide-user h-4 my-0.5 shrink-0" />
-						<div class="font-medium">
-							{{ __('Complete your profile') }}
-						</div>
-					</div>
-					<div class="text-ink-gray-7">
-						{{ __('Highlight what makes you unique and show your skills.') }}
-					</div>
-				</div>
-				<router-link
-					:to="{
-						name: 'Profile',
-						params: {
-							username: userResource.data?.username,
-						},
+			<template v-if="!isLoggedIn">
+				<SidebarItem
+					v-if="sidebarStore.isSidebarCollapsed"
+					:label="__('Log in')"
+					icon="lucide-log-in"
+					:active="false"
+					:onClick="() => redirectToLogin()"
+				/>
+				<SidebarCard
+					v-else
+					data-testid="sidebar-log-in"
+					:title="__('Log in')"
+					:description="
+						__('Log in or sign up to enroll and keep track of your progress.')
+					"
+					icon="lucide-log-in"
+					:action="{
+						label: __('Log in'),
+						variant: 'solid',
+						onClick: () => redirectToLogin(),
 					}"
-				>
-					<Button :label="__('My Profile')" class="w-full">
-						<template #prefix>
-							<span class="lucide-chevrons-right h-4 w-4 text-ink-gray-7" />
-						</template>
-					</Button>
-				</router-link>
-			</div>
-			<Tooltip
-				v-if="
-					isStudent && !profileIsComplete && sidebarStore.isSidebarCollapsed
-				"
-				:text="__('Complete your profile')"
-			>
-				<router-link
-					:to="{
-						name: 'Profile',
-						params: {
-							username: userResource.data?.username,
-						},
+				/>
+			</template>
+			<template v-if="isStudent && !profileIsComplete">
+				<SidebarItem
+					v-if="sidebarStore.isSidebarCollapsed"
+					:label="__('Complete your profile')"
+					icon="lucide-user"
+					:route="profileRoute"
+					:active="false"
+				/>
+				<SidebarCard
+					v-else
+					:title="__('Complete your profile')"
+					:description="
+						__('Highlight what makes you unique and show your skills.')
+					"
+					icon="lucide-user"
+					:action="{
+						label: __('My Profile'),
+						route: profileRoute,
+						iconLeft: 'lucide-chevrons-right',
 					}"
-					class="flex items-center justify-center"
-				>
-					<span class="lucide-user size-4 text-ink-gray-7 cursor-pointer" />
-				</router-link>
-			</Tooltip>
+				/>
+			</template>
 			<TrialBanner
-				v-if="
-					userResource.data?.is_system_manager && userResource.data?.is_fc_site
-				"
+				v-if="isV1CloudAdmin()"
 				:isSidebarCollapsed="sidebarStore.isSidebarCollapsed"
+				:afterUpgrade="() => capture('upgrade_plan_from_trial_banner')"
 			/>
+			<TrialCard :collapsed="sidebarStore.isSidebarCollapsed" />
 			<GettingStartedBanner
 				v-if="showOnboarding && !isOnboardingStepsCompleted"
 				:isSidebarCollapsed="sidebarStore.isSidebarCollapsed"
 				appName="learning"
 			/>
-
 			<div
-				class="flex items-center mt-4"
-				:class="
-					sidebarStore.isSidebarCollapsed ? 'flex-col space-y-3' : 'flex-row'
-				"
+				v-if="readOnlyMode && sidebarStore.isSidebarCollapsed"
+				class="mt-4 flex ps-2"
 			>
-				<div
-					class="flex items-center flex-1 gap-3"
-					:class="sidebarStore.isSidebarCollapsed ? 'flex-col' : 'flex-row'"
-				>
-					<Tooltip v-if="readOnlyMode && sidebarStore.isSidebarCollapsed">
-						<span
-							class="lucide-circle-alert size-4 text-ink-gray-7 cursor-pointer"
-						/>
-						<template #content>
-							<div class="max-w-[30ch] text-center text-p-xs">
-								{{
-									__(
-										'This site is being updated. You will not be able to make any changes. Full access will be restored shortly.'
-									)
-								}}
-							</div>
-						</template>
-					</Tooltip>
-					<Tooltip v-if="showOnboarding" :text="__('Help')">
-						<span
-							class="lucide-circle-help size-4 text-ink-gray-7 cursor-pointer"
-							@click="toggleHelp"
-						/>
-					</Tooltip>
-					<Tooltip :text="__('Powered by Frappe Learning')">
-						<span
-							class="lucide-zap size-4 text-ink-gray-7 cursor-pointer"
-							@click="redirectToWebsite()"
-						/>
-					</Tooltip>
-				</div>
-				<Tooltip
-					:text="
-						sidebarStore.isSidebarCollapsed ? __('Expand') : __('Collapse')
-					"
-				>
-					<CollapseSidebar
-						class="size-4 text-ink-gray-7 duration-300 stroke-1.5 ease-in-out cursor-pointer"
-						:style="{
-							transform:
-								isRtl !== sidebarStore.isSidebarCollapsed
-									? 'rotateY(180deg)'
-									: '',
-						}"
-						@click="toggleSidebar()"
+				<Tooltip>
+					<span
+						class="lucide-circle-alert size-4 text-ink-gray-7 cursor-pointer"
+						aria-hidden="true"
 					/>
+					<template #content>
+						<div class="max-w-[30ch] text-center text-p-xs">
+							{{ readOnlyNotice }}
+						</div>
+					</template>
 				</Tooltip>
 				<span class="sr-only">{{ readOnlyNotice }}</span>
 			</div>
+			<SidebarItem
+				v-if="showOnboarding"
+				class="mt-2"
+				:label="__('Help')"
+				icon="lucide-circle-help"
+				:active="false"
+				:onClick="toggleHelp"
+			/>
+			<SidebarCollapseButton class="mt-1" />
 		</div>
-		<HelpModal
-			data-testid="onboarding-help-modal"
-			v-if="showOnboarding && showHelpModal"
-			v-model="showHelpModal"
-			v-model:articles="articles"
-			appName="learning"
-			title="Frappe Learning"
-			:logo="LMSLogo"
-			:afterSkip="(step) => capture('onboarding_step_skipped_' + step)"
-			:afterSkipAll="() => capture('onboarding_steps_skipped')"
-			:afterReset="(step) => capture('onboarding_step_reset_' + step)"
-			:afterResetAll="() => capture('onboarding_steps_reset')"
-			docsLink="https://docs.frappe.io/learning"
-		/>
+		<!-- Fades in, so landing from setup does not end on a panel popping up. -->
+		<Transition
+			appear
+			enter-active-class="transition-opacity duration-500 ease-out motion-reduce:transition-none"
+			enter-from-class="opacity-0"
+			leave-active-class="transition-opacity duration-150 ease-in motion-reduce:transition-none"
+			leave-to-class="opacity-0"
+		>
+			<HelpModal
+				class="getting-started"
+				data-testid="onboarding-help-modal"
+				v-if="showOnboarding && showHelpModal"
+				v-model="showHelpModal"
+				v-model:articles="articles"
+				appName="learning"
+				title="Frappe Learning"
+				:logo="LMSLogo"
+				:afterSkip="(step) => capture('onboarding_step_skipped_' + step)"
+				:afterSkipAll="() => capture('onboarding_steps_skipped')"
+				:afterReset="(step) => capture('onboarding_step_reset_' + step)"
+				:afterResetAll="() => capture('onboarding_steps_reset')"
+				docsLink="https://docs.frappe.io/learning"
+			/>
+		</Transition>
 		<IntermediateStepModal
 			v-model="showIntermediateModal"
 			:currentStep="currentStep"
 		/>
-	</div>
+	</Sidebar>
 	<CommandPalette v-model="settingsStore.isCommandPaletteOpen" />
-	<PageModal
-		v-model="showPageModal"
-		v-model:reloadSidebar="sidebarSettings"
-		:page="pageToEdit"
-	/>
 </template>
 
 <script setup>
 import { getSidebarLinks } from '@/utils'
 import { usersStore } from '@/stores/user'
+import { storeToRefs } from 'pinia'
+import { sessionStore } from '@/stores/session'
 import { seesOnboarding } from '@/utils/onboarding'
+import { redirectToLogin } from '@/utils/login'
 import { useSidebar } from '@/stores/sidebar'
 import { useSettings } from '@/stores/settings'
-import { Button, call, Tooltip, toast } from 'frappe-ui'
-import PageModal from '@/components/Modals/PageModal.vue'
+import {
+	call,
+	ScrollArea,
+	Sidebar,
+	SidebarCard,
+	SidebarItem,
+	SidebarSection,
+	Tooltip,
+} from 'frappe-ui'
+import { buildSidebarRows } from '@/utils/sidebarRows'
 import LMSLogo from '@/components/Icons/LMSLogo.vue'
 import { useRouter } from 'vue-router'
-import { openFormRoute } from '@/composables/useFormRoute'
 import {
 	ref,
 	onMounted,
@@ -260,15 +182,7 @@ import {
 	onUnmounted,
 	computed,
 } from 'vue'
-import {
-	BookOpen,
-	CircleHelp,
-	FolderTree,
-	FileText,
-	UserPlus,
-	Users,
-	BookText,
-} from 'lucide-vue-next'
+import { BookOpen, FileText, Globe, Users } from 'lucide-vue-next'
 import { TrialBanner } from '@framework/ui/components/TrialBanner/index'
 import {
 	HelpModal,
@@ -282,10 +196,12 @@ import { useTelemetry } from '@framework/ui/telemetry/index'
 import { setFormSource } from '@/composables/formTracking'
 import InviteIcon from '@/components/Icons/InviteIcon.vue'
 import UserDropdown from '@/components/Sidebar/UserDropdown.vue'
-import CollapseSidebar from '@/components/Icons/CollapseSidebar.vue'
+import TrialCard from '@/components/Sidebar/TrialCard.vue'
+import { isV1CloudAdmin } from '@/composables/cloudSettings'
 import SidebarLink from '@/components/Sidebar/SidebarLink.vue'
+import SidebarCollapseButton from '@/components/Sidebar/SidebarCollapseButton.vue'
 import CommandPalette from '@/components/CommandPalette/CommandPalette.vue'
-import { openExternal } from '@/utils/openExternal'
+import { pushSettingsHash } from '@/composables/useSettingsHash'
 import {
 	loadUnreadCount,
 	unreadCount,
@@ -297,17 +213,8 @@ let sidebarStore = useSidebar()
 const socket = inject('$socket')
 const sidebarLinks = ref(null)
 const { capture } = useTelemetry()
-const showPageModal = ref(false)
-const isModerator = ref(false)
 const isInstructor = ref(false)
-const pageToEdit = ref(null)
-const {
-	sidebarSettings,
-	activeTab,
-	isSettingsOpen,
-	programs,
-	loadSidebarSettings,
-} = useSettings()
+const { sidebarSettings, programs, loadSidebarSettings } = useSettings()
 const settingsStore = useSettings()
 const showOnboarding = ref(false)
 const showIntermediateModal = ref(false)
@@ -316,10 +223,12 @@ const router = useRouter()
 let onboardingDetails
 let isOnboardingStepsCompleted = false
 const readOnlyMode = window.read_only_mode
-const isRtl = document.documentElement.dir === 'rtl'
+const readOnlyNotice = __(
+	'This site is being updated. You will not be able to make any changes. Full access will be restored shortly.'
+)
 const openCourseForm = () => {
 	setFormSource('onboarding')
-	openFormRoute(router, { name: 'NewCourse' })
+	router.push({ name: 'NewCourse' })
 }
 
 // Opens the help panel, or brings it back when it was minimized.
@@ -354,21 +263,9 @@ onMounted(() => {
 // than being written from the resource's onSuccess.
 watch(unreadCount, () => updateUnreadCount())
 
-const updateSidebarLinksVisibility = () => {
-	loadSidebarSettings().then(() => {
-		const data = sidebarSettings.data
-		if (!data) return
-		Object.keys(data).forEach((key) => {
-			if (!parseInt(data[key])) {
-				sidebarLinks.value.forEach((link) => {
-					link.items = link.items.filter(
-						(item) => item.label.toLowerCase().split(' ').join('_') !== key
-					)
-				})
-			}
-		})
-	})
-}
+const sidebarRows = computed(() =>
+	buildSidebarRows(sidebarLinks.value ?? [], sidebarSettings.data)
+)
 
 const onKeyboardShortcut = (e) => {
 	if (
@@ -400,35 +297,9 @@ const updateUnreadCount = () => {
 	})
 }
 
-const openPageModal = (link) => {
-	showPageModal.value = true
-	pageToEdit.value = link
-}
-
-const deletePage = (link) => {
-	call('lms.lms.api.delete_documents', {
-		doctype: 'LMS Sidebar Item',
-		documents: [link.name],
-	}).then(() => {
-		loadSidebarSettings(true)
-		toast.success(__('Page deleted successfully'))
-	})
-}
-
-const toggleSidebar = () => {
-	sidebarStore.isSidebarCollapsed = !sidebarStore.isSidebarCollapsed
-	localStorage.setItem(
-		'isSidebarCollapsed',
-		JSON.stringify(sidebarStore.isSidebarCollapsed)
-	)
-}
-
-const toggleWebPages = () => {
-	sidebarStore.isWebpagesCollapsed = !sidebarStore.isWebpagesCollapsed
-	localStorage.setItem(
-		'isWebpagesCollapsed',
-		JSON.stringify(sidebarStore.isWebpagesCollapsed)
-	)
+const setCollapsed = (collapsed) => {
+	sidebarStore.isSidebarCollapsed = collapsed
+	localStorage.setItem('isSidebarCollapsed', JSON.stringify(collapsed))
 }
 
 const getFirstCourse = async () => {
@@ -437,13 +308,9 @@ const getFirstCourse = async () => {
 	return await call('lms.lms.onboarding.get_first_course')
 }
 
-const getFirstBatch = async () => {
-	let firstBatch = localStorage.getItem('firstBatch')
-	if (firstBatch) return firstBatch
-	return await call('lms.lms.onboarding.get_first_batch')
-}
-
-const steps = reactive([
+// Five steps, in the order of the goal picked in setup: a course first for most,
+// a batch first for someone bringing their learners in.
+const allSteps = [
 	{
 		name: 'create_first_course',
 		title: __('Create your first course'),
@@ -457,31 +324,11 @@ const steps = reactive([
 		},
 	},
 	{
-		name: 'create_first_chapter',
-		title: __('Add your first chapter'),
-		icon: markRaw(h(FolderTree, iconProps)),
-		completed: false,
-		dependsOn: 'create_first_course',
-		onClick: async () => {
-			minimize.value = true
-			let course = await getFirstCourse()
-			if (course) {
-				router.push({
-					name: 'CourseDetail',
-					params: { courseName: course },
-					hash: '#editor',
-				})
-			} else {
-				openCourseForm()
-			}
-		},
-	},
-	{
 		name: 'create_first_lesson',
 		title: __('Add your first lesson'),
 		icon: markRaw(h(FileText, iconProps)),
 		completed: false,
-		dependsOn: 'create_first_chapter',
+		dependsOn: 'create_first_course',
 		onClick: async () => {
 			minimize.value = true
 			let course = await getFirstCourse()
@@ -497,14 +344,19 @@ const steps = reactive([
 		},
 	},
 	{
-		name: 'create_first_quiz',
-		title: __('Create your first quiz'),
-		icon: markRaw(h(CircleHelp, iconProps)),
+		name: 'publish_first_course',
+		title: __('Publish your course'),
+		icon: markRaw(h(Globe, iconProps)),
 		completed: false,
-		dependsOn: 'create_first_course',
-		onClick: () => {
+		dependsOn: 'create_first_lesson',
+		onClick: async () => {
 			minimize.value = true
-			router.push({ name: 'Quizzes' })
+			let course = await getFirstCourse()
+			if (course) {
+				router.push({ name: 'CourseDetail', params: { courseName: course } })
+			} else {
+				openCourseForm()
+			}
 		},
 	},
 	{
@@ -514,8 +366,7 @@ const steps = reactive([
 		completed: false,
 		onClick: () => {
 			minimize.value = true
-			activeTab.value = 'Members'
-			isSettingsOpen.value = true
+			pushSettingsHash(router, 'members')
 		},
 	},
 	{
@@ -526,53 +377,42 @@ const steps = reactive([
 		onClick: () => {
 			minimize.value = true
 			setFormSource('onboarding')
-			openFormRoute(router, { name: 'NewBatch' })
+			router.push({ name: 'NewBatch' })
 		},
 	},
-	{
-		name: 'add_batch_student',
-		title: __('Add students to your batch'),
-		icon: markRaw(h(UserPlus, iconProps)),
-		completed: false,
-		dependsOn: 'create_first_batch',
-		onClick: async () => {
-			minimize.value = true
-			let batch = await getFirstBatch()
-			if (batch) {
-				router.push({
-					name: 'BatchDetail',
-					params: {
-						batchName: batch,
-					},
-				})
-			} else {
-				router.push({ name: 'Batches' })
-			}
-		},
-	},
-	{
-		name: 'add_batch_course',
-		title: __('Add courses to your batch'),
-		icon: markRaw(h(BookText, iconProps)),
-		completed: false,
-		dependsOn: 'create_first_batch',
-		onClick: async () => {
-			minimize.value = true
-			let batch = await getFirstBatch()
-			if (batch) {
-				router.push({
-					name: 'BatchDetail',
-					params: {
-						batchName: batch,
-					},
-					hash: '#courses',
-				})
-			} else {
-				router.push({ name: 'Batches' })
-			}
-		},
-	},
-])
+].map((step) => reactive(step))
+
+const BATCH_FIRST = [
+	'create_first_batch',
+	'invite_students',
+	'create_first_course',
+	'create_first_lesson',
+	'publish_first_course',
+]
+
+const stepsFor = (goal) => {
+	if (goal !== 'Onboard my existing learners') return allSteps
+	return BATCH_FIRST.map((name) => allSteps.find((step) => step.name === name))
+}
+
+// The goal from this browser, else from the server, asked twice so one failed
+// request does not put the checklist in the wrong order for the visit.
+const firstGoal = async () => {
+	const saved = localStorage.getItem('lmsFirstGoal')
+	if (saved) return saved
+	for (const delay of [0, 2000]) {
+		if (delay) await new Promise((resolve) => setTimeout(resolve, delay))
+		try {
+			const goal = (await call('lms.lms.onboarding.get_setup_state'))
+				?.first_goal
+			if (goal) localStorage.setItem('lmsFirstGoal', goal)
+			return goal
+		} catch {
+			// Try once more.
+		}
+	}
+	return null
+}
 
 const articles = ref([
 	{
@@ -641,10 +481,13 @@ const articles = ref([
 	},
 ])
 
-const setUpOnboarding = () => {
+const setUpOnboarding = async () => {
 	if (seesOnboarding(userResource.data)) {
 		onboardingDetails = useOnboarding('learning')
-		onboardingDetails.setUp(steps)
+		const goal = onboardingDetails.isOnboardingStepsCompleted.value
+			? null
+			: await firstGoal()
+		onboardingDetails.setUp(stepsFor(goal))
 		isOnboardingStepsCompleted = onboardingDetails.isOnboardingStepsCompleted
 		showOnboarding.value = true
 	}
@@ -653,7 +496,6 @@ const setUpOnboarding = () => {
 watch(userResource, async () => {
 	await userResource.promise
 	if (userResource.data) {
-		isModerator.value = userResource.data.is_moderator
 		isInstructor.value = userResource.data.is_instructor
 		await programs.reload()
 		setUpOnboarding()
@@ -673,17 +515,20 @@ watch(
 
 const updateSidebarLinks = () => {
 	sidebarLinks.value = getSidebarLinks()
-	updateSidebarLinksVisibility()
+	loadSidebarSettings()
 	updateUnreadCount()
-}
-
-const redirectToWebsite = () => {
-	openExternal('https://frappe.io/learning')
 }
 
 const isStudent = computed(() => {
 	return userResource.data?.is_student
 })
+
+const { isLoggedIn } = storeToRefs(sessionStore())
+
+const profileRoute = computed(() => ({
+	name: 'Profile',
+	params: { username: userResource.data?.username },
+}))
 
 const profileIsComplete = computed(() => {
 	return (
@@ -698,3 +543,10 @@ onUnmounted(() => {
 	window.removeEventListener('keydown', onKeyboardShortcut)
 })
 </script>
+
+<style scoped>
+.getting-started :deep(.overflow-y-auto) {
+	scrollbar-width: thin;
+	scrollbar-color: var(--outline-gray-3) transparent;
+}
+</style>

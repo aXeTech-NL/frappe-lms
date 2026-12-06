@@ -49,7 +49,7 @@ def _grant_identity(member: str, grant: frappe._dict) -> str:
 	return f"{member}:{grant.scope}:{grant.identity}"
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def grant_manual_entitlement(
 	member: str,
 	scope: str,
@@ -161,7 +161,7 @@ def grant_manual_entitlement(
 	return entitlement.name
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def revoke_manual_entitlement(entitlement: str) -> str:
 	"""Revoke a manual grant exactly once without deleting its audit row."""
 	require_commerce_manager()

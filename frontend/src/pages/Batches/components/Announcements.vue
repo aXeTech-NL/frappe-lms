@@ -1,6 +1,9 @@
 <template>
 	<div class="w-[90%] lg:w-[75%] mx-auto mt-5">
-		<h2 class="text-ink-gray-9 text-lg-semibold mb-5">
+		<h2
+			v-if="communications.data?.length"
+			class="text-ink-gray-9 text-lg-semibold mb-5"
+		>
 			{{ __('Announcements') }}
 		</h2>
 		<ul v-if="communications.data?.length" class="list-none">
@@ -24,14 +27,66 @@
 				</div>
 			</li>
 		</ul>
-		<div v-else class="text-ink-gray-7 leading-5">
-			{{ __('No announcements have been made yet for this batch') }}
-		</div>
+		<EmptyStateLayout
+			v-else-if="communications.data && canAnnounce && !hasStudents"
+			class="min-h-[60vh]"
+			name="Announcements"
+			icon="lucide-users"
+			width="lg"
+			:title="__('No one to announce to yet')"
+			:description="
+				__(
+					'Announcements reach everyone enrolled in this batch. Enroll students first, then send them updates like a schedule change or a class reminder.'
+				)
+			"
+		>
+			<Button
+				variant="subtle"
+				:label="__('Enroll Students')"
+				@click="enrollStudents"
+			>
+				<template #prefix>
+					<span class="lucide-plus size-4" />
+				</template>
+			</Button>
+		</EmptyStateLayout>
+		<EmptyStateLayout
+			v-else-if="communications.data"
+			class="min-h-[60vh]"
+			name="Announcements"
+			icon="lucide-mail"
+			width="lg"
+			:title="__('No announcements yet')"
+			:description="
+				canAnnounce
+					? __(
+							'Send everyone in this batch a message, like a schedule change or a reminder before a live class.'
+					  )
+					: __('Messages from your instructors about this batch show up here.')
+			"
+		>
+			<Button
+				v-if="canAnnounce"
+				variant="subtle"
+				:label="__('Make Announcement')"
+				@click="
+					openBatchForm(router, 'NewAnnouncement', batch.data.name, route.hash)
+				"
+			>
+				<template #prefix>
+					<span class="lucide-send size-4" />
+				</template>
+			</Button>
+		</EmptyStateLayout>
 	</div>
 </template>
 <script setup>
-import { createResource, Avatar } from 'frappe-ui'
+import { createResource, Avatar, Button } from 'frappe-ui'
+import { computed, inject } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { timeAgo } from '@/utils'
+import EmptyStateLayout from '@/components/Layouts/EmptyStateLayout.vue'
+import { openBatchForm } from '@/composables/useBatchForms'
 
 const props = defineProps({
 	batch: {
@@ -39,6 +94,28 @@ const props = defineProps({
 		required: true,
 	},
 })
+
+const user = inject('$user')
+const router = useRouter()
+const route = useRoute()
+
+// Same people as the header's Make Announcement button.
+const canAnnounce = computed(
+	() =>
+		!window.read_only_mode &&
+		Boolean(
+			user.data?.is_moderator ||
+				user.data?.is_evaluator ||
+				props.batch.data?.can_manage
+		)
+)
+
+const hasStudents = computed(() => Boolean(props.batch.data?.student_count))
+
+// Students are enrolled from the dashboard, so open the form over that tab.
+function enrollStudents() {
+	openBatchForm(router, 'NewBatchStudent', props.batch.data.name, '#dashboard')
+}
 
 const communications = createResource({
 	url: 'lms.lms.api.get_announcements',

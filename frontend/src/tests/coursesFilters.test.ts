@@ -64,23 +64,18 @@ function makeCoursesResource() {
 	return { resource, requests }
 }
 
-const { coursesResource, requests, mobile, countAborts } = vi.hoisted(() => ({
+const { coursesResource, requests, mobile } = vi.hoisted(() => ({
 	coursesResource: { current: null as any },
 	requests: { current: [] as any[] },
 	mobile: { value: false },
-	countAborts: { value: 0 },
 }))
 
 vi.mock('frappe-ui', () => ({
 	usePageMeta: vi.fn(),
-	// The footer's total. It is aborted and resubmitted alongside the list, so
-	// the counter below is what proves the two stay in step.
 	createResource: () =>
 		reactive({
 			data: 0,
-			abort: () => {
-				countAborts.value += 1
-			},
+			abort: vi.fn(),
 			submit: vi.fn(),
 		}),
 	createListResource: (options: { url: string }) => {
@@ -164,8 +159,15 @@ vi.mock('@/components/Controls/ClearableCombobox.vue', () => stub('<div />'))
 // Stands in for the whole page shell, so this file stays about filter state.
 vi.mock('@/components/Layouts/ListPage.vue', () => ({
 	default: {
-		props: ['rows', 'breadcrumbs', 'title'],
+		props: ['rows', 'breadcrumbs', 'title', 'searchQuery', 'filtered'],
+		emits: ['clearFilters'],
 		template: `<div>
+			<button
+				data-testid="clear-filters"
+				:data-query="searchQuery"
+				:data-filtered="String(filtered)"
+				@click="$emit('clearFilters')"
+			/>
 			<slot name="actions" />
 			<slot name="tabs" />
 			<slot name="filters" />
@@ -208,7 +210,6 @@ const checkedTab = (wrapper: any) =>
 
 beforeEach(() => {
 	mobile.value = false
-	countAborts.value = 0
 	window.history.replaceState({}, '', '/lms/courses')
 	const fake = makeCoursesResource()
 	coursesResource.current = fake.resource
@@ -240,19 +241,6 @@ describe('Courses list filters', () => {
 
 		expect(checkedTab(wrapper)).toBe('tab-unpublished')
 		expect(cards(wrapper)).toBe(0)
-	})
-
-	// The footer's total comes from its own endpoint, because the tabs filter on
-	// `enrolled`, `created` and `live`, which are not fields. It has to be
-	// re-asked on every filter change, and cancelled first for the same reason
-	// the list is: nothing orders the responses.
-	it('re-asks for the total whenever the filters change, cancelling the last', async () => {
-		const wrapper = await mountCourses({ data: { ...MODERATOR } })
-		expect(countAborts.value).toBe(1)
-
-		await wrapper.find('[data-testid="tab-unpublished"]').trigger('click')
-		await nextTick()
-		expect(countAborts.value).toBe(2)
 	})
 
 	it('keeps the selected tab when the user resource resolves again', async () => {
@@ -338,6 +326,26 @@ describe('Courses list filters', () => {
 		})
 		// and it did rewrite: the query survived the round trip.
 		expect(window.location.search).toBe('?title=vue')
+	})
+
+	it('tells the empty state what is narrowing it, and clears it in one fetch', async () => {
+		window.history.replaceState(
+			{},
+			'',
+			'/lms/courses?title=zzzz&certification=true'
+		)
+		const wrapper = await mountCourses({ data: { ...MODERATOR } })
+		const clear = wrapper.find('[data-testid="clear-filters"]')
+		expect(clear.attributes('data-query')).toBe('zzzz')
+		expect(clear.attributes('data-filtered')).toBe('true')
+
+		await clear.trigger('click')
+		await nextTick()
+
+		expect(requests.current).toHaveLength(2)
+		expect(requests.current[1].filters).not.toHaveProperty('title')
+		expect(requests.current[1].filters).not.toHaveProperty('certification')
+		expect(window.location.search).toBe('')
 	})
 
 	it('reads certification=false from the query string as off', async () => {

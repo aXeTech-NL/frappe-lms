@@ -1,8 +1,9 @@
 import hashlib
 import json
 import re
+import time
 from datetime import date, datetime
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 from zoneinfo import ZoneInfo
 
 import frappe
@@ -27,6 +28,7 @@ from frappe.utils import (
 	get_fullname,
 	get_system_timezone,
 	get_time,
+	get_url,
 	getdate,
 	nowtime,
 	rounded,
@@ -34,6 +36,7 @@ from frappe.utils import (
 	to_timedelta,
 	validate_email_address,
 )
+from frappe.utils.caching import site_cache
 from frappe.utils.dateutils import get_period_ending
 from frappe.utils.html_utils import sanitize_html
 from pypika import Case
@@ -41,9 +44,12 @@ from pypika import functions as fn
 
 from lms.lms import telemetry
 from lms.lms.doctype.lms_enrollment.lms_enrollment import (
+	save_unless_enrolled,
 	update_enrollment,
 	update_program_progress,
 )
+from lms.lms.html_sanitizer import sanitize_rich_text
+from lms.lms.locking import locked_get_all
 from lms.lms.md import find_macros
 
 RE_SLUG_NOTALLOWED = re.compile("[^a-z0-9]+")
@@ -65,7 +71,61 @@ def get_lms_route(path=""):
 
 
 def extend_bootinfo(bootinfo: dict):
+	warn_if_lms_path_differs_from_routes()
 	bootinfo["lms_path"] = get_lms_path()
+
+
+@site_cache
+def warn_if_lms_path_differs_from_routes():
+	"""The route rules in lms/hooks.py read lms_path once, at import, so the value
+	is bench-wide and a per-site override is not routed. Warns once per site and process."""
+	site = frappe.local.site
+	routed = get_routed_lms_path()
+	if routed is None or routed == get_lms_path():
+		return
+
+	frappe.logger("lms", allow_site=True).warning(
+		f"lms_path for site {site} is '{get_lms_path()}' but routes are served at '/{routed}'. "
+		"lms_path is bench-wide: set it in common_site_config.json, not site_config.json, "
+		"and restart the bench."
+	)
+
+
+def get_routed_lms_path() -> str | None:
+	for rule in frappe.get_hooks("website_route_rules"):
+		if rule.get("to_route") == "_lms" and "<" not in rule["from_route"]:
+			return rule["from_route"].strip("/")
+	return None
+
+
+def resolve_text_direction(lang: str) -> str:
+	"""The direction the SPA shell is served with.
+
+	`is_rtl()` reads frappe.local.lang, which a guest gets from Accept-Language,
+	while boot.lang comes from get_user_lang(), which a guest gets from System
+	Settings. Passing the language in keeps the two from disagreeing.
+	"""
+	from frappe.utils.jinja_globals import is_rtl
+
+	setting = frappe.db.get_single_value("LMS Settings", "text_direction")
+
+	if setting == "Left to Right":
+		return "ltr"
+	if setting == "Right to Left":
+		return "rtl"
+
+	# Frappe's own answer, over the language asked about rather than the session
+	# one. A hardcoded set here went stale immediately: frappe ships `ku` and
+	# `ur` as RTL too, and resolves a regional code through get_parent_language,
+	# so Urdu and Kurdish sites were served `<html dir="ltr">`. Its comment asks
+	# for the set to be kept in sync with a JavaScript twin; a third copy in LMS
+	# is the one that would drift unnoticed.
+	previous = frappe.local.lang
+	try:
+		frappe.local.lang = lang
+		return "rtl" if is_rtl() else "ltr"
+	finally:
+		frappe.local.lang = previous
 
 
 def slugify(title: str, used_slugs: list = None):
@@ -98,9 +158,17 @@ def slugify(title: str, used_slugs: list = None):
 		count = count + 1
 
 
-def generate_slug(title: str, doctype: str):
-	result = frappe.get_all(doctype, fields=["name"])
-	slugs = {row["name"] for row in result}
+# A course and a batch answer at different routes, but both tag staff through
+# Course Instructor rows that several lookups key on `parent` alone, so the two
+# never take the same name.
+SLUGS_SHARED_WITH = {"LMS Course": "LMS Batch", "LMS Batch": "LMS Course"}
+
+
+def generate_slug(title: str, doctype: str, reserved: frozenset[str] = frozenset()):
+	slugs = set(reserved)
+	for source in (doctype, SLUGS_SHARED_WITH.get(doctype)):
+		if source:
+			slugs |= set(frappe.get_all(source, pluck="name"))
 	return slugify(title, used_slugs=slugs)
 
 
@@ -308,8 +376,21 @@ def rewrite_private_media(content: str, endpoint: str | None = None) -> str:
 	return re.sub(
 		r"/private/files/([^\"'\\]+)",
 		lambda m: endpoint + quote(m.group(0)),
-		content,
+		_readable_json(content),
 	)
+
+
+def _readable_json(content: str) -> str:
+	"""Editor.js content saved by Python's json.dumps stores non-Latin letters as \\uXXXX
+	escapes, which the URL pattern above cannot match, so a Cyrillic or Devanagari file
+	name would reach the browser as a raw /private/files/ URL. Re-serialise such content
+	with the letters themselves. Anything that is not a JSON document is left as it is."""
+	if "\\u" not in content or content.lstrip()[:1] not in ("{", "["):
+		return content
+	try:
+		return json.dumps(json.loads(content), ensure_ascii=False)
+	except ValueError:
+		return content
 
 
 def get_instructors(doctype: str, docname: str):
@@ -387,7 +468,7 @@ def _course_reviews(course: str) -> list:
 	)
 	out_of_ratings = (len(out_of_ratings) and out_of_ratings[0].options) or 5
 	for review in reviews:
-		review.rating = review.rating * out_of_ratings
+		review.rating = (review.rating or 0) * out_of_ratings
 		review.owner_details = frappe.db.get_value(
 			"User", review.owner, ["username", "full_name", "user_image"], as_dict=True
 		)
@@ -425,25 +506,34 @@ def get_progress(course: str, lesson: str, member: str = None):
 	)
 
 
-def get_course_progress(course: str, member: str = None):
-	"""Returns the course progress of the session user"""
+def get_course_progress(course: str, member: str = None, for_update: bool = False):
+	"""Returns the course progress of the session user. Pass for_update when the result is
+	written back, so the count sees lessons other requests completed meanwhile."""
 	chapters = frappe.get_all("Chapter Reference", {"parent": course}, pluck="chapter")
 	if not chapters:
 		return 0
 	lessons = frappe.get_all("Lesson Reference", {"parent": ("in", chapters)}, pluck="lesson")
 	if not lessons:
 		return 0
-	completed_lessons = frappe.db.count(
-		"LMS Course Progress",
-		{
-			"course": course,
-			"member": member or frappe.session.user,
-			"status": "Complete",
-			"lesson": ("in", lessons),
-		},
-	)
+	member = member or frappe.session.user
+	if for_update:
+		completed_lessons = count_completed_lessons_locked(course, member, lessons)
+	else:
+		completed_lessons = frappe.db.count(
+			"LMS Course Progress",
+			{"course": course, "member": member, "status": "Complete", "lesson": ("in", lessons)},
+		)
 	precision = cint(frappe.db.get_default("float_precision")) or 3
 	return flt(min(completed_lessons / len(lessons) * 100, 100), precision)
+
+
+def count_completed_lessons_locked(course: str, member: str, lessons: list[str]) -> int:
+	# Locked through the (member, course) index, so a recount locks only this
+	# enrolment's rows: two learners in one course, or one learner in two courses,
+	# lock disjoint ranges and cannot deadlock.
+	rows = locked_get_all("LMS Course Progress", {"member": member, "course": course}, ["lesson", "status"])
+	outline = set(lessons)
+	return sum(1 for row in rows if row.lesson in outline and row.status == "Complete")
 
 
 def is_instructor(course: str) -> bool:
@@ -613,6 +703,9 @@ def validate_attachable_file(doc: Document, fieldname: str) -> None:
 		)
 
 
+MAX_MENTIONS_PER_REPLY = 10
+
+
 def handle_notifications(doc: Document, method: str):
 	topic = frappe.db.get_value(
 		"Discussion Topic",
@@ -638,7 +731,8 @@ def get_course_details_for_notification(topic: dict):
 	users.append(topic.owner)
 	users += instructors
 
-	subject = _("New reply on the topic {0} in course {1}").format(topic.title, course_title)
+	# Titles are stored as typed; the subject is rendered as HTML.
+	subject = _("New reply on the topic {0} in course {1}").format(escape_html(topic.title), course_title)
 	link = get_lesson_url(course, get_lesson_index(topic.reference_docname))
 
 	return subject, link, users
@@ -684,8 +778,19 @@ def create_notification_log(doc: Document, topic: dict):
 	make_notification_logs(notification, users)
 
 
+def mentioned_users(html: str) -> list[str]:
+	"""The Users behind a reply's mentions. The editor stores usernames; replies
+	written before it did hold login emails, which resolve_user takes as well."""
+	users = []
+	for mention in extract_mentions(html):
+		user = resolve_user(mention)
+		if user and user not in users:
+			users.append(user)
+	return users
+
+
 def notify_mentions_on_portal(doc: Document, topic: dict):
-	mentions = extract_mentions(doc.reply)
+	mentions = get_mention_recipients(doc, topic)
 	if not mentions:
 		return
 
@@ -694,7 +799,7 @@ def notify_mentions_on_portal(doc: Document, topic: dict):
 	if topic.reference_doctype == "Course Lesson":
 		course = frappe.db.get_value("Course Lesson", topic.reference_docname, "course")
 		subject = _("{0} mentioned you in a comment in {1}").format(
-			frappe.bold(from_user_name), frappe.bold(topic.title)
+			frappe.bold(from_user_name), frappe.bold(escape_html(topic.title))
 		)
 		link = get_lesson_url(course, get_lesson_index(topic.reference_docname))
 	else:
@@ -727,7 +832,7 @@ def notify_mentions_via_email(doc: Document, topic: dict):
 	if not outgoing_email_account or not frappe.conf.get("mail_login"):
 		return
 
-	mentions = extract_mentions(doc.reply)
+	mentions = get_mention_recipients(doc, topic)
 	if not mentions:
 		return
 
@@ -765,6 +870,33 @@ def notify_mentions_via_email(doc: Document, topic: dict):
 			header=[subject, "green"],
 			retry=3,
 		)
+
+
+def get_mention_recipients(doc: Document, topic: dict) -> list[str]:
+	mentions = mentioned_users(doc.reply)[:MAX_MENTIONS_PER_REPLY]
+	if not mentions:
+		return []
+	users = frappe.get_all(
+		"User", {"name": ("in", mentions), "enabled": 1, "allowed_in_mentions": 1}, pluck="name"
+	)
+	return [user for user in users if is_topic_participant(user, topic)]
+
+
+def is_topic_participant(user: str, topic: dict) -> bool:
+	from lms.lms.permissions import can_author_batch, can_author_course
+
+	if topic.reference_doctype == "Course Lesson":
+		course = frappe.db.get_value("Course Lesson", topic.reference_docname, "course")
+		return bool(
+			frappe.db.exists("LMS Enrollment", {"course": course, "member": user})
+			or can_author_course(course, user=user)
+		)
+	batch = topic.reference_docname
+	return bool(
+		frappe.db.exists("LMS Batch Enrollment", {"batch": batch, "member": user})
+		or has_evaluator_role(user)
+		or can_author_batch(batch, user=user)
+	)
 
 
 def get_lesson_count(course: str) -> int:
@@ -1192,15 +1324,7 @@ def check_multicurrency(amount: float, currency: str, country: str = None, amoun
 	exception_country = settings.exception_country
 	exception_country = [country.country for country in exception_country]
 
-	# Get users country
-	if not country:
-		country = frappe.db.get_value("Address", {"email_id": frappe.session.user}, "country")
-
-	if not country:
-		country = frappe.db.get_value("User", frappe.session.user, "country")
-
-	if not country:
-		country = get_country_code()
+	country = get_billing_country(country)
 
 	# If the country is the one for which conversion is not needed then return as is
 	if not country or (exception_country and country in exception_country):
@@ -1227,12 +1351,31 @@ def check_multicurrency(amount: float, currency: str, country: str = None, amoun
 	return rounded(amount), currency
 
 
+def get_billing_country(country: str | None = None) -> str | None:
+	"""The country a price and its tax are both worked out for: the one given, else
+	the buyer's latest billing address, else their profile, else their location."""
+	if country:
+		return country
+
+	address_country = frappe.get_all(
+		"Address",
+		filters={"email_id": frappe.session.user},
+		pluck="country",
+		order_by="creation desc",
+		limit=1,
+	)
+	return (
+		(address_country[0] if address_country else None)
+		or frappe.db.get_value("User", frappe.session.user, "country")
+		or get_country_code()
+	)
+
+
 def apply_gst(amount: float, country: str = None) -> tuple:
 	gst_applied = 0
 	apply_gst = frappe.db.get_single_value("LMS Settings", "apply_gst")
 
-	if not country:
-		country = frappe.db.get_value("User", frappe.session.user, "country")
+	country = get_billing_country(country)
 
 	if apply_gst and country == "India":
 		gst_applied = amount * 0.18
@@ -1531,7 +1674,9 @@ def update_course_filters(filters: dict) -> tuple:
 
 	if filters.get("created"):
 		created_courses = frappe.get_all(
-			"Course Instructor", {"instructor": frappe.session.user}, pluck="parent"
+			"Course Instructor",
+			{"instructor": frappe.session.user, "parenttype": "LMS Course"},
+			pluck="parent",
 		)
 		filters.update({"name": ["in", created_courses]})
 		del filters["created"]
@@ -2153,6 +2298,17 @@ def get_neighbour_lesson(course: str, chapter: int, lesson: int) -> dict:
 	}
 
 
+def can_view_batch(batch: str) -> bool:
+	"""Who reads a batch: anyone once it is published, its students, and its staff."""
+	from lms.lms.permissions import can_author_batch
+
+	if frappe.db.get_value("LMS Batch", batch, "published"):
+		return True
+	if frappe.db.exists("LMS Batch Enrollment", {"batch": batch, "member": frappe.session.user}):
+		return True
+	return can_author_batch(batch)
+
+
 @frappe.whitelist(allow_guest=True)  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
 @rate_limit(limit=500, seconds=60 * 60)
 def get_batch_details(batch: str):
@@ -2161,17 +2317,16 @@ def get_batch_details(batch: str):
 
 	from lms.lms.permissions import can_instruct_batch, evaluates_batch
 
+	if not can_view_batch(batch):
+		return {}
+
 	batch_students = frappe.get_all("LMS Batch Enrollment", {"batch": batch}, pluck="member")
 	# can_modify_batch only recognises the Course Instructor tag; can_manage, like
 	# can_author_batch, also recognises a Batch Course evaluator tag, which a Course
 	# Creator may hold instead. Only instructors schedule live classes.
 	instructs = can_instruct_batch(batch)
 	can_manage = instructs or evaluates_batch(batch)
-	is_batch_published = frappe.db.get_value("LMS Batch", batch, "published")
 	is_student_enrolled = frappe.session.user in batch_students
-
-	if not (is_batch_published or can_manage or is_student_enrolled):
-		return {}
 
 	batch_details = frappe.db.get_value(
 		"LMS Batch",
@@ -2218,7 +2373,7 @@ def get_batch_details(batch: str):
 	if (
 		not batch_details.accept_enrollments
 		and batch_details.start_date == getdate()
-		and str(batch_details.start_time) > nowtime()
+		and get_time(batch_details.start_time) > get_time(nowtime())
 	):
 		batch_details.accept_enrollments = True
 
@@ -2279,9 +2434,12 @@ def categorize_batches(batches: list) -> dict:
 
 def get_country_code():
 	ip = frappe.local.request_ip
-	res = requests.get(f"http://ip-api.com/json/{ip}")
 
 	try:
+		res = requests.get(
+			f"http://ip-api.com/json/{ip}",
+			timeout=3,
+		)
 		data = res.json()
 		if data.get("status") != "fail":
 			return frappe.db.get_value("Country", {"code": data.get("countryCode")}, "name")
@@ -2412,10 +2570,11 @@ def get_assignment(name: str) -> dict:
 	return enrich_schedule_payload(doc.as_dict())
 
 
+# nosemgrep: security.guest-whitelisted-method - pre-existing grant, unchanged by this branch; guests are served only when guest access is on. Flagged only because the body changed.
 @frappe.whitelist(allow_guest=True)
 @rate_limit(limit=500, seconds=60 * 60)
 def get_batch_courses(batch: str) -> list:
-	if not guest_access_allowed():
+	if not guest_access_allowed() or not can_view_batch(batch):
 		return []
 
 	courses = []
@@ -2432,11 +2591,11 @@ def get_batch_courses(batch: str) -> list:
 
 @frappe.whitelist()
 def get_assessments(batch: str) -> list:
-	from lms.lms.permissions import can_author_batch
+	from lms.lms.permissions import can_author_batch, evaluator_role_reads_batch
 
 	member = frappe.session.user
 	is_enrolled = frappe.db.exists("LMS Batch Enrollment", {"batch": batch, "member": member})
-	is_admin = "Batch Evaluator" in frappe.get_roles(member) or can_author_batch(batch, user=member)
+	is_admin = evaluator_role_reads_batch(batch, user=member) or can_author_batch(batch, user=member)
 	if not is_enrolled and not is_admin:
 		frappe.throw(_("You are not authorized to view the assessments of this batch."))
 
@@ -2484,8 +2643,8 @@ def get_assignment_details(assessment: dict, member: str) -> dict:
 		assessment.status = "Not Attempted"
 		assessment.color = "red"
 
-	assessment.edit_url = f"/assignments/{assessment.assessment_name}"
-	submission_name = existing_submission if existing_submission else "new-submission"
+	assessment.edit_url = f"/assignments/edit/{assessment.assessment_name}"
+	submission_name = existing_submission if existing_submission else "new"
 	assessment.url = get_lms_route(f"assignment-submission/{assessment.assessment_name}/{submission_name}")
 
 	return assessment
@@ -2516,9 +2675,11 @@ def get_quiz_details(assessment: dict, member: str) -> dict:
 		assessment.color = "red"
 		assessment.completed = False
 
-	assessment.edit_url = f"/quizzes/{assessment.assessment_name}"
-	submission_name = existing_submission[0].name if len(existing_submission) else "new-submission"
-	assessment.url = f"/quiz-submission/{assessment.assessment_name}/{submission_name}"
+	assessment.edit_url = f"/quizzes/edit/{assessment.assessment_name}"
+	if len(existing_submission):
+		assessment.url = f"/quiz-submission/{existing_submission[0].name}"
+	else:
+		assessment.url = f"/quiz/{assessment.assessment_name}"
 
 	return assessment
 
@@ -2537,13 +2698,15 @@ def get_exercise_details(assessment: dict, member: str) -> dict:
 		assessment.completed = True
 		assessment.status = assessment.submission.status
 		assessment.edit_url = (
-			f"/exercises/{assessment.assessment_name}/submission/{assessment.submission.name}"
+			f"/programming-exercise-submission/{assessment.assessment_name}/{assessment.submission.name}"
 		)
 	else:
 		assessment.status = "Not Attempted"
 		assessment.color = "red"
 		assessment.completed = False
-		assessment.edit_url = f"/exercises/{assessment.assessment_name}/submission/new"
+		assessment.edit_url = f"/programming-exercise-submission/{assessment.assessment_name}/new"
+
+	return assessment
 
 
 @frappe.whitelist()
@@ -2551,8 +2714,9 @@ def get_batch_student_progress(member: str, batch: str) -> dict:
 	"""`member` is the student's enrollment in this batch, a username or a User name."""
 	from lms.lms.permissions import can_author_batch
 
-	if "Batch Evaluator" not in frappe.get_roles() and not can_author_batch(batch):
-		frappe.throw(_("You are not authorized to view the students of this batch."))
+	# Staff of this batch only: a role alone says nothing about which batch.
+	if not can_author_batch(batch):
+		frappe.throw(_("You are not authorized to view the students of this batch."), frappe.PermissionError)
 	if not isinstance(member, str):
 		frappe.throw(_("Member must be a string."))
 
@@ -2654,9 +2818,9 @@ def get_quiz_pass_stats(batch: str) -> list:
 @frappe.whitelist()
 def get_batch_chart_data(batch: str) -> list:
 	"""Get completion counts per course and assessment"""
-	from lms.lms.permissions import can_author_batch
+	from lms.lms.permissions import can_author_batch, evaluator_role_reads_batch
 
-	if "Batch Evaluator" not in frappe.get_roles() and not can_author_batch(batch):
+	if not evaluator_role_reads_batch(batch) and not can_author_batch(batch):
 		frappe.throw(_("You are not authorized to view the chart data of this batch."))
 	if not frappe.db.exists("LMS Batch", batch):
 		frappe.throw(_("The specified batch does not exist."))
@@ -2809,19 +2973,23 @@ def can_access_topic(doctype: str, docname: str) -> bool:
 		if not is_student and not can_modify_course(course):
 			return False
 	elif doctype == "LMS Batch":
-		from lms.lms.permissions import can_author_batch
+		from lms.lms.permissions import can_author_batch, evaluator_role_reads_batch
 
 		is_student = frappe.db.exists(
 			"LMS Batch Enrollment", {"batch": docname, "member": frappe.session.user}
 		)
-		is_admin = "Batch Evaluator" in frappe.get_roles() or can_author_batch(docname)
+		is_admin = evaluator_role_reads_batch(docname) or can_author_batch(docname)
 		if not is_student and not is_admin:
 			return False
+	else:
+		# Only lessons and batches carry discussions.
+		return False
 	return True
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def get_discussion_topics(doctype: str, docname: str, single_thread: bool = False):
+	frappe.has_permission("Discussion Topic", "read", throw=True)
 	if not can_access_topic(doctype, docname):
 		frappe.throw(_("You are not authorized to view the discussion topics for this item."))
 
@@ -2884,6 +3052,7 @@ def create_discussion_topic(doctype: str, docname: str) -> str:
 
 @frappe.whitelist()
 def get_discussion_replies(topic: str):
+	frappe.has_permission("Discussion Reply", "read", throw=True)
 	topic_details = frappe.db.get_value(
 		"Discussion Topic", topic, ["reference_doctype", "reference_docname"], as_dict=True
 	)
@@ -2908,6 +3077,8 @@ def get_discussion_replies(topic: str):
 @frappe.whitelist()
 def get_order_summary(doctype: str, docname: str, coupon: str | None = None, country: str | None = None):
 	details = get_paid_course_details(docname) if doctype == "LMS Course" else get_paid_batch_details(docname)
+	# Resolved once, so the currency and the GST cannot follow different countries.
+	country = get_billing_country(country)
 
 	details.amount, details.currency = check_multicurrency(
 		details.amount, details.currency, country, details.amount_usd
@@ -2941,6 +3112,9 @@ def get_paid_course_details(docname: str) -> dict:
 		as_dict=True,
 	)
 
+	if not details:
+		frappe.throw(_("This course does not exist."), frappe.DoesNotExistError)
+
 	if not details.paid_course and not details.paid_certificate:
 		raise frappe.throw(_("This course is free."))
 
@@ -2954,6 +3128,9 @@ def get_paid_batch_details(docname: str) -> dict:
 		["title", "name", "paid_batch", "amount", "currency", "amount_usd"],
 		as_dict=True,
 	)
+
+	if not details:
+		frappe.throw(_("This batch does not exist."), frappe.DoesNotExistError)
 
 	if not details.paid_batch:
 		raise frappe.throw(_("To join this batch, please contact the Administrator."))
@@ -3042,7 +3219,8 @@ def calculate_discount_amount(base_amount: float, coupon: dict) -> float:
 
 @frappe.whitelist()
 def get_lesson_creation_details(course: str, chapter: int, lesson: int) -> dict:
-	frappe.only_for(["Moderator", "Course Creator"])
+	if not can_modify_course(course):
+		frappe.throw(_("You do not have permission to edit this course."), frappe.PermissionError)
 	chapter_name = frappe.db.get_value("Chapter Reference", {"parent": course, "idx": chapter}, "chapter")
 	lesson_name = frappe.db.get_value("Lesson Reference", {"parent": chapter_name, "idx": lesson}, "lesson")
 
@@ -3095,6 +3273,13 @@ def update_payment_record(doctype: str, docname: str):
 	serialize_callbacks_without_the_constraint()
 
 	if payment_already_recorded(data):
+		return
+
+	try:
+		if not is_payment_for_this_checkout(data, doctype, docname):
+			return
+	except RazorpayUnavailableError:
+		queue_payment_recheck(data, doctype, docname, frappe.flags.payment_recheck or 0)
 		return
 
 	try:
@@ -3165,10 +3350,205 @@ def payment_already_recorded(data: dict) -> bool:
 	if not payment_id:
 		return False
 
-	# Only sees callbacks that have already committed. Two arriving together are
-	# kept apart by the unique constraint on payment_id, which is what makes
-	# update_payment_details fail for whichever one loses.
-	return bool(frappe.db.exists("LMS Payment", {"payment_id": payment_id}))
+	# Imported here: lms_payment imports get_lms_route from this module.
+	from lms.lms.doctype.lms_payment.lms_payment import has_unique_payment_id
+
+	if has_unique_payment_id():
+		# Only sees callbacks that have already committed. Two arriving together are
+		# kept apart by the unique constraint on payment_id, which is what makes
+		# update_payment_details fail for whichever one loses.
+		return bool(frappe.db.exists("LMS Payment", {"payment_id": payment_id}))
+
+	# Without the constraint the callbacks queue on one lock instead. A plain read
+	# could answer from a snapshot taken before that lock, as the gateway's own
+	# request log insert takes one, and miss the callback that just committed.
+	return bool(frappe.db.get_value("LMS Payment", {"payment_id": payment_id}, "name", for_update=True))
+
+
+def is_payment_for_this_checkout(data: dict, doctype: str, docname: str) -> bool:
+	"""The callback payload is built from the Integration Request, which the
+	browser can amend, so only the LMS Payment row and the gateway's own record
+	are trusted here."""
+	payment = frappe.db.get_value(
+		"LMS Payment",
+		data.payment,
+		[
+			"name",
+			"member",
+			"payment_for_document_type",
+			"payment_for_document",
+			"currency",
+			"amount",
+			"amount_with_gst",
+		],
+		as_dict=True,
+	)
+
+	if not payment or payment.payment_for_document_type != doctype or payment.payment_for_document != docname:
+		return refuse_payment(data, "The LMS Payment does not belong to this document.")
+
+	if not data.get("razorpay_payment_id") and data.get("payment_gateway") != "Razorpay":
+		# No gateway lookup backs this callback, so only the payment's own member may
+		# complete it, and only for a charge the gateway completed at its full price.
+		if payment.member != frappe.session.user:
+			return refuse_payment(data, "The LMS Payment does not belong to this user.")
+		return verify_gateway_request(data, payment)
+
+	# Razorpay confirms the money arrived for this payment's order, so the callback
+	# completes it whoever's session carries it: the buyer may have been logged out
+	# by then, or the callback may arrive as Guest. complete_enrollment credits
+	# payment.member, never the session.
+	return verify_razorpay_payment(data, payment)
+
+
+def verify_gateway_request(data: dict, payment: dict) -> bool:
+	"""The checkout page sends the amount it wants charged, and the gateway charges
+	exactly what its Integration Request records. That request turns Completed only
+	once the gateway confirms the charge, so it is what says how much arrived."""
+	request = get_completed_request(payment)
+	if not request:
+		return refuse_payment(data, "No completed gateway request exists for this LMS Payment.")
+
+	if (request.get("currency") or "").upper() != (payment.currency or "").upper():
+		return refuse_payment(data, f"The gateway charged {request.get('currency')}, not {payment.currency}.")
+
+	# Compared unrounded: the gateway truncates to cents, so an amount that rounds
+	# to the price can still be charged a cent short. The checkout URL carries the
+	# total as the float's own text, so a genuine one differs only in float noise.
+	expected = flt(get_payment_total(payment))
+	if abs(flt(request.get("amount")) - expected) > 1e-6:
+		return refuse_payment(data, f"The gateway charged {request.get('amount')}, not {expected}.")
+
+	return True
+
+
+def get_completed_request(payment: dict) -> dict | None:
+	"""The newest Completed Integration Request the member raised for this payment."""
+	rows = frappe.get_all(
+		"Integration Request",
+		filters={
+			"reference_doctype": payment.payment_for_document_type,
+			"reference_docname": payment.payment_for_document,
+			"owner": payment.member,
+			"status": "Completed",
+		},
+		pluck="data",
+		order_by="creation desc",
+		limit=20,
+	)
+	for raw in rows:
+		try:
+			request = json.loads(raw or "{}")
+		except ValueError:
+			continue
+		if isinstance(request, dict) and request.get("payment") == payment.name:
+			return request
+	return None
+
+
+def verify_razorpay_payment(data: dict, payment: dict) -> bool:
+	payment_id = data.get("razorpay_payment_id")
+	if not payment_id or not isinstance(payment_id, str):
+		return refuse_payment(data, "The callback carries no Razorpay payment id.")
+
+	try:
+		client = get_razorpay_client()
+		gateway_payment = frappe._dict(fetch_from_razorpay(client.payment.fetch, payment_id))
+		order = None
+		if gateway_payment.order_id:
+			order = frappe._dict(fetch_from_razorpay(client.order.fetch, gateway_payment.order_id))
+	except RazorpayUnavailableError:
+		raise
+	except Exception:
+		return refuse_payment(data, f"Razorpay lookup failed:\n{frappe.get_traceback()}")
+
+	mismatch = get_razorpay_mismatch(gateway_payment, order, payment)
+	if mismatch:
+		return refuse_payment(data, mismatch)
+
+	data.order_id = order.id
+	return True
+
+
+RAZORPAY_LOOKUP_ATTEMPTS = 3
+PAYMENT_RECHECKS = 3
+
+
+class RazorpayUnavailableError(Exception):
+	pass
+
+
+def queue_payment_recheck(data: dict, doctype: str, docname: str, recheck: int = 0):
+	"""The buyer has paid, so a lookup Razorpay could not answer is checked again
+	from a background job rather than refused."""
+	if recheck >= PAYMENT_RECHECKS:
+		refuse_payment(data, "Razorpay could not be reached to verify it. Complete it by hand.")
+		return
+	frappe.enqueue(
+		"lms.lms.utils.recheck_payment",
+		queue="long",
+		enqueue_after_commit=True,
+		data=dict(data),
+		doctype=doctype,
+		docname=docname,
+		recheck=recheck + 1,
+	)
+
+
+def recheck_payment(data: dict, doctype: str, docname: str, recheck: int):
+	time.sleep(60 * recheck)
+	frappe.flags.data = frappe._dict(data)
+	frappe.flags.payment_recheck = recheck
+	try:
+		update_payment_record(doctype, docname)
+	finally:
+		frappe.flags.data = None
+		frappe.flags.payment_recheck = None
+
+
+def fetch_from_razorpay(fetch, record_id: str) -> dict:
+	"""Retry the lookup while Razorpay is unreachable or failing on its side, so a
+	paid checkout is not refused over a blip. An unknown id is refused at once."""
+	from razorpay.errors import GatewayError, ServerError
+
+	for attempt in range(RAZORPAY_LOOKUP_ATTEMPTS):
+		try:
+			return fetch(record_id)
+		except (GatewayError, ServerError, requests.ConnectionError, requests.Timeout) as e:
+			if attempt == RAZORPAY_LOOKUP_ATTEMPTS - 1:
+				raise RazorpayUnavailableError(str(e)) from e
+			time.sleep(attempt + 1)
+
+
+def get_razorpay_client():
+	from payments.utils import get_payment_gateway_controller
+
+	controller = get_payment_gateway_controller("Razorpay")
+	controller.init_client()
+	return controller.client
+
+
+def get_razorpay_mismatch(gateway_payment: dict, order: dict | None, payment: dict) -> str | None:
+	if gateway_payment.status not in ("authorized", "captured"):
+		return f"Razorpay payment status is {gateway_payment.status}."
+
+	if not order or order.receipt != payment.name:
+		return f"Razorpay order {gateway_payment.order_id} was not created for LMS Payment {payment.name}."
+
+	if (gateway_payment.currency or "").upper() != (payment.currency or "").upper():
+		return f"Razorpay payment currency {gateway_payment.currency} does not match {payment.currency}."
+
+	expected = flt(get_payment_total(payment)) * 100
+	if abs(cint(gateway_payment.amount) - expected) >= 1:
+		return f"Razorpay payment amount {gateway_payment.amount} does not match {expected}."
+
+
+def refuse_payment(data: dict, reason: str) -> bool:
+	frappe.log_error(
+		title="Payment callback refused",
+		message=f"LMS Payment {data.get('payment')} for {frappe.session.user}: {reason}",
+	)
+	return False
 
 
 def complete_enrollment(payment_name: str, doctype: str, docname: str):
@@ -3182,12 +3562,15 @@ def complete_enrollment(payment_name: str, doctype: str, docname: str):
 		)
 		frappe.throw(_("We could not find your payment record. Please contact the administrator."))
 
+	# The payment's member, not the session: a callback can arrive as Guest or from
+	# another session, and would otherwise enrol whoever carried it.
+	member = payment_doc.member
 	if payment_doc.payment_for_certificate:
-		update_certificate_purchase(docname, payment_name)
+		update_certificate_purchase(docname, payment_name, member)
 	elif doctype == "LMS Course":
-		enroll_in_course(docname, payment_name)
+		enroll_in_course(docname, payment_name, member)
 	else:
-		enroll_in_batch(docname, payment_name)
+		enroll_paid_member_in_batch(docname, get_payment_details(payment_name), member)
 
 	# Counted last: it locks the coupon row until the request commits, and
 	# enrolling is the slower half of this transaction.
@@ -3212,7 +3595,7 @@ def get_payment_doc(payment_name: str) -> dict:
 	return frappe.db.get_value(
 		"LMS Payment",
 		payment_name,
-		["name", "coupon", "payment_for_certificate", "amount", "amount_with_gst"],
+		["name", "member", "coupon", "payment_for_certificate", "amount", "amount_with_gst"],
 		as_dict=True,
 	)
 
@@ -3297,30 +3680,31 @@ def get_payment_total(payment_doc: dict) -> float:
 	return flt(payment_doc.amount_with_gst) or flt(payment_doc.amount)
 
 
-def enroll_in_course(course: str, payment_name: str):
-	# The check below exists so a repeated payment callback is a no-op, and an
-	# unlocked check cannot deliver that: two callbacks arriving together both read
-	# "absent", and the loser then hits the controller's own duplicate error —
-	# failing a request that has already taken the learner's money. Locking the
-	# course row first makes the skip reliable. The controller locks the same row,
-	# so this adds no new lock ordering.
+def enroll_in_course(course: str, payment_name: str, member: str):
+	# A repeated payment callback is a no-op. The second of two concurrent callbacks
+	# waits on the course lock and misses the first's row in its snapshot, so the
+	# check below passes it; save_unless_enrolled then skips the duplicate.
 	frappe.db.get_value("LMS Course", course, "name", for_update=True)
 
-	if not frappe.db.exists("LMS Enrollment", {"member": frappe.session.user, "course": course}):
+	if not frappe.db.exists("LMS Enrollment", {"member": member, "course": course}):
 		enrollment = frappe.new_doc("LMS Enrollment")
 		payment = frappe.db.get_value("LMS Payment", payment_name, ["name", "source"], as_dict=True)
 
 		enrollment.update(
 			{
-				"member": frappe.session.user,
+				"member": member,
 				"course": course,
 				"payment": payment.name,
 			}
 		)
-		enrollment.save(ignore_permissions=True)
+		# The member paid for this course, so it is theirs whoever's session the
+		# callback arrived in.
+		enrollment.flags.via_payment = True
+		# nosemgrep: lms-unjustified-ignore-permissions - the gateway verified this member's payment for this course
+		save_unless_enrolled(enrollment, ignore_permissions=True)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def enroll_in_batch(batch: str, payment_name: str = None):
 	if not frappe.db.exists("LMS Batch", batch):
 		frappe.throw(_("The specified batch does not exist."))
@@ -3339,33 +3723,36 @@ def get_payment_details(payment_name: str) -> dict:
 
 
 def create_enrollment(batch: str, payment_doc: dict = None):
-	new_student = frappe.new_doc("LMS Batch Enrollment")
-	new_student.update(
-		{
-			"member": frappe.session.user,
-			"batch": batch,
-		}
-	)
+	# Enrolling twice, as two concurrent clicks do, is a no-op.
+	save_unless_enrolled(_new_batch_enrollment(batch, frappe.session.user, payment_doc))
 
+
+def enroll_paid_member_in_batch(batch: str, payment_doc: dict, member: str):
+	"""Enroll the member a verified payment is for, whoever's session the callback
+	arrived in; see LMS Batch Enrollment's validate_owner."""
+	enrollment = _new_batch_enrollment(batch, member, payment_doc)
+	enrollment.flags.via_payment = True
+	# nosemgrep: lms-unjustified-ignore-permissions - the gateway verified this member's payment for this batch
+	save_unless_enrolled(enrollment, ignore_permissions=True)
+
+
+def _new_batch_enrollment(batch: str, member: str, payment_doc: dict | None):
+	enrollment = frappe.new_doc("LMS Batch Enrollment")
+	enrollment.update({"member": member, "batch": batch})
 	if payment_doc:
-		new_student.update(
-			{
-				"payment": payment_doc.name,
-				"source": payment_doc.source,
-			}
-		)
-	new_student.save()
+		enrollment.update({"payment": payment_doc.name, "source": payment_doc.source})
+	return enrollment
 
 
-def update_certificate_purchase(course: str, payment_name: str):
+def update_certificate_purchase(course: str, payment_name: str, member: str):
 	# The purchase is recorded on the enrollment, so a learner who bought
 	# certification without enrolling first would otherwise pay for nothing:
 	# set_value with filters updates no rows and reports no error.
-	enroll_in_course(course, payment_name)
+	enroll_in_course(course, payment_name, member)
 
 	frappe.db.set_value(
 		"LMS Enrollment",
-		{"member": frappe.session.user, "course": course},
+		{"member": member, "course": course},
 		{
 			"purchased_certificate": 1,
 			"payment": payment_name,
@@ -3435,6 +3822,9 @@ def get_program_details(program_name: str) -> dict:
 		],
 		as_dict=1,
 	)
+	# The page asks here, not the generic API: a learner can't filter the member
+	# rows by `member`, a field only the program's staff read.
+	program.is_member = bool(is_member)
 	program_courses = frappe.get_all(
 		"LMS Program Course", {"parent": program_name}, ["course"], order_by="idx"
 	)
@@ -3666,7 +4056,9 @@ def get_palette(full_name: str) -> list:
 	]
 
 	encoded_name = str(full_name).encode("utf-8")
-	hash_name = hashlib.md5(encoded_name).hexdigest()
+	# Not a security hash — it only spreads names across the palette. Declaring that
+	# keeps it working on FIPS-mode hosts, where a bare md5() raises.
+	hash_name = hashlib.md5(encoded_name, usedforsecurity=False).hexdigest()
 	idx = cint((int(hash_name[4:6], 16) + 1) / 5.33)
 	return palette[idx % 8]
 
@@ -3695,6 +4087,8 @@ def persona_captured():
 
 
 def validate_discussion_reply(doc: Document, method: str):
+	# Released frappe skips JSON-shaped HTML, and replies are mailed out as written.
+	doc.reply = sanitize_rich_text(doc.reply)
 	topic = frappe.db.get_value(
 		"Discussion Topic", doc.topic, ["reference_doctype", "reference_docname"], as_dict=True
 	)
@@ -3704,6 +4098,9 @@ def validate_discussion_reply(doc: Document, method: str):
 
 	elif topic.reference_doctype == "LMS Batch":
 		validate_batch_access(topic.reference_docname)
+
+	else:
+		frappe.throw(_("Replies can only be posted under a lesson or a batch."), frappe.PermissionError)
 
 
 def validate_course_access(lesson: str):
@@ -3739,6 +4136,17 @@ def validate_batch_access(batch: str):
 		frappe.throw(_("You do not have access to this batch."))
 
 
+def delete_discussions(reference_doctype: str, reference_docname: str):
+	topics = frappe.get_all(
+		"Discussion Topic",
+		{"reference_doctype": reference_doctype, "reference_docname": reference_docname},
+		pluck="name",
+	)
+	if topics:
+		frappe.db.delete("Discussion Reply", {"topic": ("in", topics)})
+		frappe.db.delete("Discussion Topic", {"name": ("in", topics)})
+
+
 def can_modify_course(course: str) -> bool:
 	is_instructor = frappe.db.exists(
 		"Course Instructor",
@@ -3771,7 +4179,8 @@ def has_lms_role():
 
 
 def recalculate_course_progress(course: str, member: str):
-	progress = get_course_progress(course, member)
+	# Locked before counting, so two completions for one enrollment recompute one after
+	# the other and the second counts the first's lesson.
 	membership = frappe.db.get_value(
 		"LMS Enrollment",
 		{
@@ -3779,11 +4188,14 @@ def recalculate_course_progress(course: str, member: str):
 			"course": course,
 		},
 		"name",
+		for_update=True,
 	)
 	if not membership:
 		# No enrollment to write, but the member's programs still need rolling up.
 		update_program_progress(member)
 		return
+
+	progress = get_course_progress(course, member, for_update=True)
 
 	# A raw set_value here fired no doc events at all, so On Update webhooks and
 	# DocType Event scripts never ran. update_enrollment() writes outside the version
@@ -3826,7 +4238,7 @@ def sanitize_editorjs(raw):
 	"""
 	try:
 		data, _repaired = load_editorjs(raw)
-		return dump_editorjs(sanitize_json(data))
+		return dump_editorjs(drop_unsafe_embeds(sanitize_json(data)))
 	except (TypeError, ValueError, RecursionError):
 		return escape_markup(raw)
 
@@ -3864,6 +4276,19 @@ def get_editorjs_blocks(content):
 	return valid_blocks
 
 
+def _latest_exercise_submissions(exercises: list, member: str) -> dict:
+	"""The member's latest submission of each programming exercise, by exercise."""
+	latest = {}
+	for row in frappe.get_all(
+		"LMS Programming Exercise Submission",
+		filters={"exercise": ["in", [name for name in exercises if name] or [""]], "member": member},
+		fields=["name", "status", "exercise", "exercise_title", "creation"],
+		order_by="creation desc",
+	):
+		latest.setdefault(row.exercise, row)
+	return latest
+
+
 # EditorJS nests a handful of levels, and a nested list adds two per level.
 # Anything deeper is not lesson content, and walking it could exhaust the stack.
 MAX_EDITORJS_DEPTH = 32
@@ -3881,6 +4306,39 @@ def sanitize_json(node, depth=0):
 	if isinstance(node, str) and ("<" in node or ">" in node):
 		return sanitize_html(node, always_sanitize=True)
 	return node
+
+
+# The embed tool writes `data.embed` into an iframe `src` as is.
+SAFE_EMBED_URL = re.compile(r"https?://[^\s\\\x00-\x1f\x7f]+", re.IGNORECASE)
+YOUTUBE_VIDEO_ID = re.compile(r"[A-Za-z0-9_-]+")
+
+
+def is_safe_embed(data):
+	url = data.get("embed")
+	if not isinstance(url, str):
+		return False
+	if data.get("service") == "youtube" and YOUTUBE_VIDEO_ID.fullmatch(url):
+		return True
+	if not SAFE_EMBED_URL.fullmatch(url):
+		return False
+	try:
+		host = urlsplit(url).hostname
+	except ValueError:
+		return False
+	return bool(host) and host not in {frappe.local.site, urlsplit(get_url()).hostname}
+
+
+def drop_unsafe_embeds(data):
+	"""Drop embed blocks whose iframe source is not an external http(s) URL."""
+	if not isinstance(data, dict) or not isinstance(data.get("blocks"), list):
+		return data
+	data["blocks"] = [
+		block
+		for block in data["blocks"]
+		if not (isinstance(block, dict) and block.get("type") == "embed")
+		or (isinstance(block.get("data"), dict) and is_safe_embed(block["data"]))
+	]
+	return data
 
 
 # Rows written before `content` carried `ignore_xss_filter` were mangled by nh3

@@ -27,47 +27,55 @@
 			/>
 			<Button
 				v-if="tab?.key === 'settings' && isAdmin && !isMobile"
-				:variant="batch.data?.published ? 'subtle' : 'solid'"
+				variant="subtle"
 				:theme="batch.data?.published ? 'red' : 'gray'"
+				:loading="publishToggle.loading"
 				@click="togglePublishBatch"
 			>
 				{{ batch.data?.published ? __('Unpublish') : __('Publish') }}
 			</Button>
 			<HeaderButton
-				v-if="tab?.key === 'dashboard' && isAdmin"
+				v-if="tab?.key === 'dashboard' && isAdmin && dashboardState === 'ready'"
+				:label="__('Export analytics')"
+				icon="lucide-download"
+				variant="subtle"
+				@click="exportAnalytics"
+			/>
+			<HeaderButton
+				v-if="tab?.key === 'dashboard' && isAdmin && dashboardState === 'ready'"
 				:label="__('Enroll')"
 				icon="lucide-plus"
+				variant="solid"
 				@click="openStudentForm"
 			/>
-			<template v-if="tab?.key === 'announcements' && isAdmin && !readOnlyMode">
+			<HeaderButton
+				v-if="
+					tab?.key === 'announcements' &&
+					isAdmin &&
+					!readOnlyMode &&
+					batch.data?.student_count
+				"
+				:label="__('Make Announcement')"
+				icon="lucide-send"
+				@click="openAnnouncementModal"
+			/>
+			<template v-if="tab?.key === 'settings' && isAdmin">
 				<Tooltip
-					v-if="!batch.data?.student_count"
-					:text="__('Add students to the batch to make an announcement')"
+					v-if="!instance?.isDirty"
+					:text="__('No changes to save')"
+					:hoverDelay="100"
 				>
-					<HeaderButton
-						:label="__('Make Announcement')"
-						icon="lucide-send"
-						disabled
-					/>
+					<HeaderButton :label="__('Save')" variant="solid" disabled />
 				</Tooltip>
-				<HeaderButton
-					v-else
-					:label="__('Make Announcement')"
-					icon="lucide-send"
-					@click="openAnnouncementModal"
-				/>
+				<ShortcutTooltip v-else :label="__('Save')" combo="Mod+S">
+					<HeaderButton
+						:label="__('Save')"
+						variant="solid"
+						:loading="instance?.isSaving"
+						@click="instance?.submitBatch()"
+					/>
+				</ShortcutTooltip>
 			</template>
-			<ShortcutTooltip
-				v-if="tab?.key === 'settings' && isAdmin"
-				:label="__('Save')"
-				combo="Mod+S"
-			>
-				<HeaderButton
-					:label="__('Save')"
-					variant="solid"
-					@click="instance?.submitBatch()"
-				/>
-			</ShortcutTooltip>
 		</template>
 
 		<template #solo>
@@ -81,6 +89,7 @@
 					doctype="LMS Batch"
 					:docname="batch.data.name"
 					:title="__('Discussions')"
+					heading-size="lg"
 					:key="batch.data.name"
 					:singleThread="true"
 					:scrollToBottom="false"
@@ -88,11 +97,25 @@
 			</div>
 		</template>
 	</TabbedDetailPage>
+	<ExportAnalyticsDialog
+		v-if="exportMounted"
+		v-model:open="showExport"
+		kind="batch"
+		:name="batchName"
+	/>
 
 	<router-view />
 </template>
 <script setup>
-import { computed, inject, markRaw, provide, useTemplateRef, watch } from 'vue'
+import {
+	computed,
+	inject,
+	markRaw,
+	provide,
+	ref,
+	useTemplateRef,
+	watch,
+} from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
 	Badge,
@@ -113,11 +136,14 @@ import Announcements from '@/pages/Batches/components/Announcements.vue'
 import BatchForm from '@/pages/Batches/BatchForm.vue'
 import Discussions from '@/components/Discussions.vue'
 import HeaderButton from '@/components/HeaderButton.vue'
+import ExportAnalyticsDialog from '@/components/Dashboard/ExportAnalyticsDialog.vue'
 import ShortcutTooltip from '@/components/ShortcutTooltip.vue'
 import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import TabbedDetailPage from '@/components/Layouts/TabbedDetailPage.vue'
 import NotFound from '@/pages/NotFound.vue'
 import { openBatchForm } from '@/composables/useBatchForms'
+import { provideDashboardState } from '@/composables/dashboard/useDashboard'
+import { canReadDiscussions } from '@/utils/doctypePermissions'
 
 const router = useRouter()
 // Read by every form opener below. TabbedDetailPage still keeps the active tab
@@ -129,6 +155,8 @@ const { isMobile } = useScreenSize()
 const user = inject('$user')
 const page = useTemplateRef('page')
 const readOnlyMode = window.read_only_mode
+
+const dashboardState = provideDashboardState()
 
 const props = defineProps({
 	batchName: {
@@ -183,6 +211,7 @@ const tabs = computed(() => {
 			icon: 'lucide-list',
 			when: enrolled,
 			flow: true,
+			rendersHeading: true,
 		},
 		{
 			key: 'dashboard',
@@ -217,7 +246,7 @@ const tabs = computed(() => {
 			label: __('Discussions'),
 			component: markRaw(Discussions),
 			icon: 'lucide-message-circle',
-			when: enrolled,
+			when: enrolled && canReadDiscussions(user),
 		},
 		{
 			key: 'settings',
@@ -236,6 +265,15 @@ const openAnnouncementModal = () => {
 
 const openStudentForm = () => {
 	openBatchForm(router, 'NewBatchStudent', props.batchName, route.hash)
+}
+
+const showExport = ref(false)
+// Mounted on first use: most visits to the dashboard never export.
+const exportMounted = ref(false)
+
+const exportAnalytics = () => {
+	exportMounted.value = true
+	showExport.value = true
 }
 
 const publishToggle = createResource({
@@ -260,18 +298,18 @@ const publishToggle = createResource({
 })
 
 const togglePublishBatch = () => {
+	if (publishToggle.loading) return
 	publishToggle.submit()
 }
 
 const batchMenu = (tab) => {
 	const options = []
-	if (batch.data?.certification) {
+	if (batch.data?.certification && batch.data?.student_count) {
 		options.push({
 			label: __('Generate Certificates'),
 			icon: 'lucide-award',
-			onClick: () => {
-				openBatchForm(router, 'BulkCertificates', props.batchName, route.hash)
-			},
+			onClick: () =>
+				openBatchForm(router, 'BulkCertificates', props.batchName, route.hash),
 		})
 	}
 	if (tab?.key !== 'settings') return options

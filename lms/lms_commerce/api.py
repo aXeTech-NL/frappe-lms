@@ -78,7 +78,7 @@ def get_tier_options(course: str | None = None) -> dict:
 	return result
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 @rate_limit(limit=300, seconds=3600)
 def get_my_access(start: int | bool = 0) -> dict:
 	"""Own grants only, including expiry, with bounded pagination. Not billing."""

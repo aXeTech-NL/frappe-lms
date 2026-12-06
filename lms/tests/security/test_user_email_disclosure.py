@@ -72,9 +72,9 @@ class TestUserEmailDisclosure(BaseTestUtils):
 			}
 		).insert()
 		chapter = cls._create_chapter(f"Chapter {hash}", cls.course).name
-		lesson = cls._create_lesson(f"Lesson {hash}", chapter, cls.course).name
+		cls.lesson = cls._create_lesson(f"Lesson {hash}", chapter, cls.course).name
 		cls._create_chapter_reference(cls.course, chapter)
-		cls._create_lesson_reference(chapter, lesson)
+		cls._create_lesson_reference(chapter, cls.lesson)
 		cls._create_enrollment(cls.student, cls.course)
 		cls._create_enrollment(cls.other, cls.course)
 		cls._add_rating(cls.course, cls.other, 0.8, "Good course")
@@ -232,6 +232,7 @@ class TestUserEmailDisclosure(BaseTestUtils):
 			"get_application_users": lambda: api.get_application_users([self.application]),
 			"get_batch_student_progress": lambda: get_batch_student_progress(self.other_username, self.batch),
 			"get_certification_details": lambda: api.get_certification_details(self.course),
+			"get_all_users": lambda: api.get_all_users("LMS Batch", self.batch),
 		}
 
 	def _callers(self):
@@ -373,22 +374,96 @@ class TestUserEmailDisclosure(BaseTestUtils):
 			self._as(self.student, lambda: unwrapped(["like", "%"]))
 
 	def test_job_poster_emails_an_applicant_without_their_address(self):
-		with patch("frappe.core.doctype.communication.email.make") as make:
-			self._as(self.other, lambda: api.send_job_application_email(self.application, "Hi", "Body", None))
+		with patch("frappe.core.doctype.communication.email._make") as make:
+			self._as(self.other, lambda: api.send_job_application_email(self.application, "Hi", "Body"))
 		self.assertEqual(make.call_args.kwargs["recipients"], self.student)
 		self.assertEqual(make.call_args.kwargs["name"], self.application)
+		# Nobody is copied in: the poster's address is the sender's own.
+		self.assertNotIn("cc", make.call_args.kwargs)
+		self.assertNotIn("bcc", make.call_args.kwargs)
 
-	def test_only_a_reader_of_the_application_can_email_the_applicant(self):
+	def test_only_the_jobs_poster_can_email_the_applicant(self):
 		outsider = self._create_user(
 			f"ued-outsider-{self.hash}@example.com", "Out", "Sider", ["LMS Student"]
 		).name
-		with patch("frappe.core.doctype.communication.email.make") as make:
-			with self.assertRaises(frappe.PermissionError):
-				self._as(outsider, lambda: api.send_job_application_email(self.application, "Hi", "Body"))
-		make.assert_not_called()
+		# The applicant reads their own application; that is not enough.
+		for caller in (self.student, outsider):
+			with self.subTest(caller=caller), patch("frappe.core.doctype.communication.email._make") as make:
+				with self.assertRaises(frappe.PermissionError):
+					self._as(caller, lambda: api.send_job_application_email(self.application, "Hi", "Body"))
+				make.assert_not_called()
+
+	def test_a_poster_without_desk_access_emails_the_applicant(self):
+		"""Not mocked: frappe's make refuses every caller who is not a System User."""
+		self.assertEqual(frappe.db.get_value("User", self.other, "user_type"), "Website User")
+		with patch.dict(frappe.local.flags, {"mute_emails": True}):
+			sent = self._as(
+				self.other, lambda: api.send_job_application_email(self.application, "Hi", "Body")
+			)
+
+		communication = frappe.db.get_value(
+			"Communication", sent["name"], ["reference_doctype", "reference_name", "recipients"], as_dict=True
+		)
+		self.assertEqual(
+			communication,
+			{
+				"reference_doctype": "LMS Job Application",
+				"reference_name": self.application,
+				"recipients": self.student,
+			},
+		)
+
+	def test_a_caller_without_email_permission_on_the_application_is_refused(self):
+		"""The email permission make checked: a poster the application is not shared
+		with, and a Moderator, who holds no permission on LMS Job Application."""
+		unshared = self._insert_raw(
+			"LMS Job Application", owner=self.student, user=self.student, job=self.job
+		)
+		for caller, application in ((self.other, unshared), (self.moderator, self.application)):
+			with (
+				self.subTest(caller=caller),
+				patch.dict(frappe.local.flags, {"mute_emails": True}),
+				self.assertRaises(frappe.PermissionError),
+			):
+				self._as(caller, lambda: api.send_job_application_email(application, "Hi", "Body"))
+		self.assertFalse(
+			frappe.db.exists(
+				"Communication",
+				{
+					"reference_doctype": "LMS Job Application",
+					"reference_name": ["in", [unshared, self.application]],
+				},
+			)
+		)
+
+	def test_mentionable_people_are_the_contexts_members_and_staff_by_username(self):
+		def usernames(*users):
+			return {frappe.db.get_value("User", user, "username") for user in users}
+
+		batch_people = self._as(self.instructor, lambda: api.get_all_users("LMS Batch", self.batch))
+		self.assertEqual(
+			set(batch_people),
+			usernames(self.student, self.other, self.instructor, self.moderator, self.evaluator),
+		)
+		lesson_people = self._as(self.moderator, lambda: api.get_all_users("Course Lesson", self.lesson))
+		self.assertEqual(set(lesson_people), usernames(self.student, self.other, self.instructor))
+		for person in (*batch_people.values(), *lesson_people.values()):
+			self.assertEqual(set(person), {"username", "full_name", "user_image"})
+		self.assertEqual(self._as(self.moderator, lambda: api.get_all_users("LMS Course", self.course)), {})
+
+	def test_mentions_are_refused_outside_the_callers_courses_and_batches(self):
+		bystander = self._create_user(
+			f"ued-bystander-{self.hash}@example.com", "By", "Stander", ["Course Creator"]
+		).name
+		for caller in (self.student, bystander):
+			for doctype, docname in (("LMS Batch", self.batch), ("Course Lesson", self.lesson)):
+				with self.subTest(caller=caller, doctype=doctype), self.assertRaises(frappe.PermissionError):
+					self._as(caller, lambda: api.get_all_users(doctype, docname))
 
 	def test_announcement_bccs_the_students_on_the_server(self):
-		with patch("frappe.core.doctype.communication.email.make") as make:
+		with patch(
+			"frappe.core.doctype.communication.email._make", return_value={"name": "not-saved"}
+		) as make:
 			self._as(
 				self.moderator,
 				lambda: api.send_batch_announcement(self.batch, "Hi", "Body", "reply@example.com"),
@@ -397,8 +472,23 @@ class TestUserEmailDisclosure(BaseTestUtils):
 		self.assertEqual(bcc, {self.student, self.other})
 		self.assertEqual(make.call_args.kwargs["recipients"], "reply@example.com")
 
+	def test_announcement_is_queued_once_while_pending(self):
+		"""Sent in the background, so a big batch cannot time the request out, and
+		keyed on its content, so a second click does not queue it again."""
+		with patch("frappe.enqueue") as enqueue:
+			for _ in range(2):
+				self._as(
+					self.moderator,
+					lambda: api.send_batch_announcement(self.batch, "Hi", "Body", "reply@example.com"),
+				)
+		first, second = (call.kwargs for call in enqueue.call_args_list)
+		self.assertTrue(first["deduplicate"])
+		self.assertEqual(first["job_id"], second["job_id"])
+		self.assertIn(self.batch, first["job_id"])
+		self.assertEqual(first["queue"], "long")
+
 	def test_a_student_cannot_send_an_announcement(self):
-		with patch("frappe.core.doctype.communication.email.make") as make:
+		with patch("frappe.core.doctype.communication.email._make") as make:
 			with self.assertRaises(frappe.PermissionError):
 				self._as(
 					self.student, lambda: api.send_batch_announcement(self.batch, "Hi", "Body", "r@x.com")

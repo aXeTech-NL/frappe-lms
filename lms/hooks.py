@@ -16,6 +16,7 @@ required_apps = ["frappe/payments"]
 
 
 def get_lms_path():
+	"""Bench-wide: read once at import. Set lms_path in common_site_config.json."""
 	path = "lms"
 	if frappe.conf and frappe.conf.get("lms_path"):
 		path = frappe.conf.get("lms_path")
@@ -76,11 +77,26 @@ before_migrate = "lms.lms_commerce.install.before_migrate"
 lms_course_access_policy = ["lms.lms_commerce.integrations.lms.course_access_policy"]
 checkout_payment_updated = ["lms.lms_commerce.services.checkout.payment_updated"]
 before_uninstall = "lms.install.before_uninstall"
-setup_wizard_complete = "lms.demo.demo_data.create_demo_data"
+# On Frappe Cloud, the owner's first login finishes the desk wizard from the region saved at
+# sign-up, so they land in Learning's own setup page instead.
+setup_wizard_auto_complete = True
+# Runs after every setup, including one finished at login on Frappe Cloud, without forcing
+# the desk wizard the way setup_wizard_complete would.
+setup_wizard_success = "lms.demo.demo_data.create_demo_data"
+
+# Who may invite through the framework's User Invitation, and the roles they can give.
+_invitable_roles = ["Moderator", "Course Creator", "Batch Evaluator", "LMS Student"]
+user_invitation = {
+	"allowed_roles": {"System Manager": _invitable_roles, "Moderator": _invitable_roles},
+}
 after_migrate = [
 	"lms.lms_commerce.install.after_sync",
-	"lms.sqlite.build_index_in_background",
 	"lms.lms.doctype.lms_payment.lms_payment.add_unique_payment_id_constraint",
+	# Also on migrate, not only after_sync. Both seeders are create-if-absent, and
+	# running the sidebar one on fresh installs alone means a fourteenth built-in
+	# added to `standard_sidebar_items` later never reaches a site that has
+	# already run the v2_0 patch -- which is what its own docstring promises.
+	"lms.lms.sidebar.seed_sidebar_items",
 	"lms.lms.docperm_shadow.warn_about_shadowed_permlevels",
 ]
 
@@ -224,7 +240,6 @@ doc_events = {
 # ---------------
 scheduler_events = {
 	"all": [
-		"lms.sqlite.build_index_in_background",
 		"lms.lms.doctype.lms_live_class.lms_live_class.retry_pending_invites",
 	],
 	"hourly": [
@@ -233,6 +248,7 @@ scheduler_events = {
 		"lms.lms.doctype.lms_course.lms_course.update_course_statistics",
 		"lms.lms.doctype.lms_certificate_request.lms_certificate_request.mark_eval_as_completed",
 		"lms.lms.doctype.lms_live_class.lms_live_class.update_attendance",
+		"lms.lms.day1_email.send_day1_email",
 	],
 	"daily": [
 		"lms.job.doctype.job_opportunity.job_opportunity.update_job_openings",
@@ -241,10 +257,9 @@ scheduler_events = {
 		"lms.lms.doctype.lms_live_class.lms_live_class.send_live_class_reminder",
 		"lms.lms.doctype.lms_course.lms_course.send_notification_for_published_courses",
 		"lms.lms.doctype.course_lesson.course_lesson.rename_settled_untitled_lessons",
+		"lms.lms.doctype.course_evaluator.course_evaluator.clear_expired_time_off",
 	],
 }
-
-fixtures = ["Custom Field", "Function", "Industry", "LMS Category"]
 
 # Testing
 # -------
@@ -257,6 +272,9 @@ fixtures = ["Custom Field", "Function", "Industry", "LMS Category"]
 override_whitelisted_methods = {
 	# Finishes Google Calendar sign-in started from an evaluator's Slots tab.
 	"frappe.integrations.doctype.google_calendar.google_calendar.google_callback": "lms.lms.api.google_calendar_callback",
+	# The framework's setup password step saves through this, which also asks on Frappe Cloud v2
+	# and sites with email login links; drop it once the framework's own check does.
+	"frappe.core.doctype.user.user.set_first_password": "lms.lms.onboarding.set_first_password",
 }
 #
 # each overriding function accepts a `data` argument;
@@ -387,3 +405,23 @@ raven_membership_providers = ["lms.raven_provider.get_provider"]
 # on System Manager plus whatever this hook names, and grants the named roles the
 # permissions its own doctypes need on install/migrate.
 raven_integration_manager_roles = ["Moderator"]
+
+# The sidebar's built-in rows, and their default order — which reproduces what
+# getSidebarItems() renders today, exactly. An app that wants a fourteenth adds
+# it here; the row says where it sits and whether it shows, and the JavaScript
+# entry of the same name1 says what it is.
+standard_sidebar_items = [
+	{"name1": "home", "is_standard": 1, "item_type": "Built-in"},
+	{"name1": "search", "is_standard": 1, "item_type": "Built-in"},
+	{"name1": "notifications", "is_standard": 1, "item_type": "Built-in"},
+	{"name1": "courses", "is_standard": 1, "item_type": "Built-in"},
+	{"name1": "programs", "is_standard": 1, "item_type": "Built-in"},
+	{"name1": "batches", "is_standard": 1, "item_type": "Built-in"},
+	{"name1": "certifications", "is_standard": 1, "item_type": "Built-in"},
+	{"name1": "jobs", "is_standard": 1, "item_type": "Built-in"},
+	{"name1": "statistics", "is_standard": 1, "item_type": "Built-in"},
+	{"name1": "contact_us", "is_standard": 1, "item_type": "Built-in"},
+	{"name1": "quizzes", "is_standard": 1, "item_type": "Built-in"},
+	{"name1": "assignments", "is_standard": 1, "item_type": "Built-in"},
+	{"name1": "programming_exercises", "is_standard": 1, "item_type": "Built-in"},
+]

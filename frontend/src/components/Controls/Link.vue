@@ -4,10 +4,11 @@
 			:open="isOpen"
 			:modelValue="value"
 			:options="resolvedOptions"
-			:placeholder="attrs.placeholder as string"
+			:placeholder="(attrs.placeholder as string) || __('Select option')"
 			:disabled="attrs.readonly as boolean"
 			:size="(attrs.size as ComboboxSize) || 'sm'"
 			:aria-label="label ? undefined : (attrs['aria-label'] as string)"
+			:autocomplete="attrs.autocomplete as string"
 			:variant="attrs.variant as ComboboxVariant"
 			:align="props.align"
 			:loading="options.loading"
@@ -32,7 +33,7 @@
 							:aria-label="__('Cancel')"
 							@click="creating = false"
 						>
-							<span class="lucide-arrow-left size-4" />
+							<span class="lucide-arrow-left size-4 rtl:rotate-180" />
 						</button>
 						<FormControl
 							v-model="newItemName"
@@ -102,6 +103,8 @@ const props = withDefaults(
 	defineProps<{
 		doctype: string
 		filters?: Record<string, unknown>
+		/** A whitelisted search_link `query`, for doctypes the user cannot read. */
+		query?: string
 		modelValue?: string
 		label?: string
 		description?: string
@@ -184,6 +187,7 @@ watch(
 			params: {
 				txt: v,
 				doctype: props.doctype,
+				query: props.query,
 				filters: JSON.stringify(props.filters),
 			},
 		})
@@ -207,6 +211,7 @@ function reload(txt: string = ''): void {
 		params: {
 			txt,
 			doctype: props.doctype,
+			query: props.query,
 			filters: JSON.stringify(props.filters),
 		},
 	})

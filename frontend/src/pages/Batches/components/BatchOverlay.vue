@@ -16,9 +16,9 @@
 						: 'w-fit mb-4'
 				"
 				:label="
-					batch.data.seats_left +
-					' ' +
-					(batch.data.seats_left > 1 ? __('Seats Left') : __('Seat Left'))
+					batch.data.seats_left > 1
+						? __('{0} seats left').format(batch.data.seats_left)
+						: __('1 seat left')
 				"
 			/>
 			<Badge
@@ -40,7 +40,7 @@
 				class="flex items-center mb-3 text-ink-gray-7"
 			>
 				<span class="lucide-book-open h-4 w-4 me-2" />
-				<span> {{ batch.data.courses.length }} {{ __('Courses') }} </span>
+				<span>{{ __('{0} courses').format(batch.data.courses.length) }}</span>
 			</div>
 			<div class="flex items-center mb-3 text-ink-gray-7">
 				<span class="lucide-calendar h-4 w-4 me-2" />
@@ -52,7 +52,7 @@
 			</div>
 			<div class="flex items-center mb-3 text-ink-gray-7">
 				<span class="lucide-clock h-4 w-4 me-2" />
-				<span dir="ltr">
+				<span dir="auto">
 					{{ formatTime(batch.data.start_time) }} -
 					{{ formatTime(batch.data.end_time) }}
 				</span>
@@ -98,6 +98,7 @@
 						hasSeatsLeft &&
 						batch.data.accept_enrollments
 					"
+					:loading="enroll.loading"
 					@click="enrollInBatch()"
 				>
 					<template #prefix>
@@ -112,12 +113,13 @@
 					class="mt-4"
 					:label="__('Enrollment for this batch is closed')"
 				/>
-				<Badge
+				<Alert
 					v-else-if="hasSeatsLeft"
-					theme="blue"
-					size="lg"
 					class="mt-4"
-					:label="__('Contact the Administrator to enroll for this batch')"
+					:icon="false"
+					:description="
+						__('Contact the Administrator to enroll for this batch')
+					"
 				/>
 			</div>
 		</div>
@@ -125,13 +127,14 @@
 </template>
 <script setup>
 import { inject, computed } from 'vue'
-import { Badge, Button, createResource, toast } from 'frappe-ui'
+import { Alert, Badge, Button, createResource, toast } from 'frappe-ui'
 import {
 	formatNumberIntoCurrency,
 	formatTime,
 	getFormattedDateRange,
 } from '@/utils'
 import { formatTimezone, nextOccurrence } from '@/utils/timezone'
+import { redirectToLogin } from '@/utils/login'
 import VideoPreview from '@/components/VideoPreview.vue'
 
 const user = inject('$user')
@@ -154,8 +157,9 @@ const enroll = createResource({
 })
 
 const enrollInBatch = () => {
+	if (enroll.loading) return
 	if (!user.data) {
-		window.location.href = `/login?redirect-to=${window.location.pathname}`
+		redirectToLogin()
 		return
 	}
 	enroll.submit(

@@ -7,10 +7,21 @@
 		:has-next-page="participants.hasNextPage"
 		row-key="key"
 		v-model:page-length="pageLength"
-		empty-name="Certified Members"
+		:empty-name="__('Certified Members')"
 		empty-icon="lucide-badge-check"
+		:empty-title="emptyState?.title"
+		:empty-description="emptyState?.description"
 		@load-more="participants.next()"
 	>
+		<template v-if="emptyState" #empty-actions>
+			<EmptyStateActions
+				list="certified_participants"
+				:create-label="__('New Course')"
+				docs="https://docs.frappe.io/learning/issue-a-certificate"
+				@create="newCourseFromEmptyState"
+			/>
+		</template>
+
 		<template #actions>
 			<Button :route="{ name: 'Courses', query: { certification: true } }">
 				<template #prefix>
@@ -20,7 +31,9 @@
 			</Button>
 		</template>
 
-		<template #name> {{ memberCount }} {{ __('Certified Members') }} </template>
+		<template #name>
+			{{ __('{0} Certified Members').format(memberCount) }}
+		</template>
 
 		<template #filters>
 			<FormControl
@@ -38,6 +51,7 @@
 				v-model="currentCategory"
 				:options="categories.data.filter((c) => c.value)"
 				:placeholder="__('Category')"
+				:ariaLabel="__('Category')"
 				@update:modelValue="updateParticipants()"
 			/>
 			<ToggleFilter
@@ -61,15 +75,16 @@
 					row.username ? 'cursor-pointer hover:border-outline-gray-3' : ''
 				"
 			>
-				<div class="flex items-center gap-x-4">
+				<div class="flex items-center gap-x-4 mb-4">
 					<UserAvatar :user="row" size="2xl" />
 					<div class="flex flex-col">
 						<div class="line-clamp-1 font-semibold">
 							{{ row.full_name }}
 						</div>
-						<div class="mb-4 line-clamp-1 text-sm leading-5">
+						<div class="line-clamp-1 text-sm leading-5">
 							{{
-								row.headline || 'Joined ' + serverTime(row.creation).fromNow()
+								row.headline ||
+								__('Joined {0}').format(serverTime(row.creation).fromNow())
 							}}
 						</div>
 					</div>
@@ -80,11 +95,10 @@
 							<template #prefix>
 								<span class="lucide-graduation-cap size-3" />
 							</template>
-							{{ row.certificate_count }}
 							{{
 								row.certificate_count > 1
-									? __('certificates')
-									: __('certificate')
+									? __('{0} certificates').format(row.certificate_count)
+									: __('1 certificate')
 							}}
 						</Badge>
 					</div>
@@ -111,8 +125,11 @@ import ToggleFilter from '@/components/Controls/ToggleFilter.vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { sessionStore } from '../stores/session'
 import { useRouter } from 'vue-router'
+import { openFormRoute } from '@/composables/useFormRoute'
+import { setFormSource } from '@/composables/formTracking'
 import UserAvatar from '@/components/UserAvatar.vue'
 import ListPage from '@/components/Layouts/ListPage.vue'
+import EmptyStateActions from '@/components/EmptyStateActions.vue'
 import { profileRoute } from '@/utils/routes'
 import { serverTime } from '@/utils/dayjs'
 
@@ -126,6 +143,24 @@ const memberCount = ref(0)
 const dayjs = inject('$dayjs')
 const user = inject('$user')
 const router = useRouter()
+
+// Learners keep the default wording and the Get Certified button above.
+const emptyState = computed(() => {
+	// The same people canCreateCourse allows; importing it drags in the router.
+	if (window.read_only_mode) return null
+	if (!user.data?.is_instructor && !user.data?.is_moderator) return null
+	return {
+		title: __('No one is certified yet'),
+		description: __(
+			'Learners who finish a course with a certificate show up here. Add one to a course to begin.'
+		),
+	}
+})
+
+function newCourseFromEmptyState() {
+	setFormSource('empty_state')
+	openFormRoute(router, { name: 'NewCourse' })
+}
 
 onMounted(() => {
 	if (!user.data) {

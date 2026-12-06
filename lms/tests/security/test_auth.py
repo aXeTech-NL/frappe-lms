@@ -34,6 +34,14 @@ class TestAuth(BaseTestUtils):
 		self.assertRaises(frappe.PermissionError, authenticate)
 		frappe.session.user = "Administrator"
 
+	def test_boot_translations_are_allowed(self):
+		frappe.form_dict.cmd = "frappe.translate.get_boot_translations"
+		frappe.session.user = self.normal_user.name
+		try:
+			authenticate()
+		finally:
+			frappe.session.user = "Administrator"
+
 	def check_request_path(self, path):
 		frappe.form_dict.cmd = None
 		original_request = getattr(frappe.local, "request", None)
@@ -55,3 +63,15 @@ class TestAuth(BaseTestUtils):
 
 	def test_v2_document_routes_stay_blocked(self):
 		self.assertRaises(frappe.PermissionError, self.check_request_path, "/api/v2/document/LMS Course")
+
+	def test_oauth_client_registration_and_logout_are_allowed(self):
+		# frappectl registers itself as Guest before the browser sign-in, then revokes its
+		# token on logout. Blocking either made OAuth login fail with a 403.
+		for method in ("register_client", "revoke_token"):
+			frappe.form_dict.cmd = f"frappe.integrations.oauth2.{method}"
+			for user in ("Guest", self.normal_user.name):
+				frappe.session.user = user
+				try:
+					authenticate()
+				finally:
+					frappe.session.user = "Administrator"

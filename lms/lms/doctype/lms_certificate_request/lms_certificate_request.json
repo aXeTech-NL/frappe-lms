@@ -22,6 +22,7 @@
   "date",
   "day",
   "google_meet_link",
+  "event",
   "column_break_ddyh",
   "start_time",
   "end_time",
@@ -35,7 +36,8 @@
    "in_standard_filter": 1,
    "label": "Course",
    "options": "LMS Course",
-   "reqd": 1
+   "reqd": 1,
+   "search_index": 1
   },
   {
    "fieldname": "member",
@@ -49,7 +51,8 @@
    "fieldtype": "Link",
    "in_standard_filter": 1,
    "label": "Evaluator",
-   "options": "User"
+   "options": "User",
+   "search_index": 1
   },
   {
    "fieldname": "date",
@@ -104,11 +107,20 @@
    "read_only": 1
   },
   {
+   "fieldname": "event",
+   "fieldtype": "Link",
+   "label": "Calendar Event",
+   "no_copy": 1,
+   "options": "Event",
+   "read_only": 1
+  },
+  {
    "fieldname": "batch_name",
    "fieldtype": "Link",
    "in_standard_filter": 1,
    "label": "Batch",
-   "options": "LMS Batch"
+   "options": "LMS Batch",
+   "search_index": 1
   },
   {
    "fieldname": "section_break_ikne",
@@ -157,8 +169,8 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-02-23 14:45:44.994705",
- "modified_by": "sayali@frappe.io",
+ "modified": "2026-11-13 18:00:00.000000",
+ "modified_by": "Administrator",
  "module": "LMS",
  "name": "LMS Certificate Request",
  "owner": "Administrator",

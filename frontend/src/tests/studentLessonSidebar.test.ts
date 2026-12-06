@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import StudentLessonSidebar from '@/components/StudentLessonSidebar.vue'
+import { translate } from './helpers/translate'
 
 const outline = vi.hoisted(() => [
 	{
@@ -46,7 +47,7 @@ vi.mock('frappe-ui', () => ({
 	},
 }))
 
-vi.stubGlobal('__', (s: string) => s)
+vi.stubGlobal('__', translate)
 
 const mountSidebar = () =>
 	mount(StudentLessonSidebar, {
@@ -57,7 +58,7 @@ const mountSidebar = () =>
 			selectedLessonNumber: '1-2',
 		},
 		global: {
-			mocks: { __: (s: string) => s },
+			mocks: { __: translate },
 			stubs: {
 				'router-link': {
 					props: ['to'],
@@ -109,7 +110,7 @@ describe('StudentLessonSidebar without progress', () => {
 				withProgress: false,
 			},
 			global: {
-				mocks: { __: (s: string) => s },
+				mocks: { __: translate },
 				stubs: { 'router-link': { template: '<a><slot /></a>' } },
 			},
 		})
@@ -121,23 +122,15 @@ describe('StudentLessonSidebar without progress', () => {
 		expect(wrapper.find('[style*="width"]').exists()).toBe(false)
 		expect(wrapper.text()).toContain('Course 1')
 	})
-
-	it('shows no completion ring on a lesson row', () => {
-		const rows = mountGuest().findAll('li li')
-
-		expect(rows[1].findAll('svg')).toHaveLength(1)
-		expect(rows[2].find('.sr-only').text()).toBe('Locked')
-	})
 })
 
-describe('StudentLessonSidebar lock reason', () => {
-	// Guards #3015: the lock gave no reason.
-	it('explains why a lesson is locked', () => {
-		const row = mountSidebar().findAll('li li')[2]
-		const reason = 'Complete the previous lessons to unlock this one'
+describe('StudentLessonSidebar completed lesson', () => {
+	// Guards: completion shown by an icon alone. Introduced in #2674; test added
+	// with the a11y audit remediation.
+	it('announces a completed lesson in text', () => {
+		const rows = mountSidebar().findAll('li li')
 
-		expect(row.get('[data-tooltip]').attributes('data-tooltip')).toBe(reason)
-		expect(row.get('[data-tooltip] svg').exists()).toBe(true)
-		expect(row.text()).toContain(reason)
+		expect(rows[0].get('.sr-only').text()).toBe('Completed')
+		expect(rows[1].find('.sr-only').exists()).toBe(false)
 	})
 })

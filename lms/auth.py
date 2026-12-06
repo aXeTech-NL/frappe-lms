@@ -1,6 +1,7 @@
 import json
 
 import frappe
+from frappe import _
 
 ALLOWED_PATHS = [
 	"/api/method/ping",
@@ -14,6 +15,11 @@ ALLOWED_PATHS = [
 	"/api/method/frappe.integrations.oauth2.authorize",
 	"/api/method/frappe.integrations.oauth2.approve",
 	"/api/method/frappe.integrations.oauth2.get_token",
+	# OAuth clients such as frappectl register themselves before the browser sign-in and
+	# revoke their token on logout. Frappe gates registration behind OAuth Settings and
+	# rate-limits it, so allowing the path here adds nothing a site has not turned on.
+	"/api/method/frappe.integrations.oauth2.register_client",
+	"/api/method/frappe.integrations.oauth2.revoke_token",
 	"/api/method/frappe.www.login.login_via_google",
 	"/api/method/frappe.www.login.login_via_github",
 	"/api/method/frappe.www.login.login_via_facebook",
@@ -51,6 +57,8 @@ ALLOWED_PATHS = [
 	"/api/method/frappe.desk.doctype.notification_log.notification_log.mark_as_read",
 	"/api/method/frappe.desk.doctype.notification_log.notification_log.mark_all_as_read",
 	"/api/method/frappe.sessions.clear",
+	# index.html loads every visitor's UI translations from here.
+	"/api/method/frappe.translate.get_boot_translations",
 ]
 
 
@@ -81,7 +89,7 @@ def authenticate():
 
 	if path in ALLOWED_PATHS:
 		return
-	frappe.throw(f"Access not allowed for this URL: {path}", frappe.PermissionError)
+	frappe.throw(_("Access not allowed for this URL: {0}").format(path), frappe.PermissionError)
 
 
 def api_v1_path(path):
