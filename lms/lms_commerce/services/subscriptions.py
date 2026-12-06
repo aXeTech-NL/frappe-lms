@@ -23,8 +23,11 @@ INTERVAL = {"monthly": "P1M", "annual": "P12M"}
 
 
 def _save_new(data):
+	if data.get("doctype") not in (AGREEMENT, RECEIPT, "Commerce Entitlement"):
+		raise ValueError("Not a subscription record")
 	doc = frappe.get_doc(data)
 	doc.flags.subscription_write = SERVICE_WRITE
+	# nosemgrep: lms-unjustified-ignore-permissions - only internal checkout, correlated payment events and the guarded QA seed construct these service-owned records; learners cannot create them directly.
 	return doc.insert(ignore_permissions=True)
 
 
