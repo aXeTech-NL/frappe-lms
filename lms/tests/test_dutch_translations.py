@@ -138,12 +138,43 @@ class TestDutchTranslations(unittest.TestCase):
 			"Commerce management": "Commerce-beheer",
 			"Continue your course": "Ga verder met je cursus",
 			"Start Quiz": "Toets starten",
+			"Check": "Controleer je antwoord",
+			"Back to Course": "Terug naar de cursus",
 			"Checkout is currently unavailable.": "Afrekenen is momenteel niet beschikbaar.",
 			"{0} of {1} lessons completed": "{0} van {1} lessen afgerond",
 		}.items():
 			with self.subTest(message=source):
 				self.assertEqual(translations.gettext(source), expected)
 		self.assertEqual(translations.gettext("An unknown message"), "An unknown message")
+
+	def test_actions_match_their_screen_context(self):
+		frontend = ROOT / "frontend" / "src"
+		for component, key, dutch in (
+			("pages/Billing.vue", "Apply", "Toepassen"),
+			("pages/JobDetail.vue", "Apply for this job", "Solliciteren"),
+			("components/Quiz.vue", "Resume Video", "Video hervatten"),
+			(
+				"pages/Forms/ChapterForm.vue",
+				"Only zip files are allowed",
+				"Alleen ZIP-bestanden zijn toegestaan.",
+			),
+			("components/Assignment.vue", "Pass", "Geslaagd"),
+			("components/Assignment.vue", "Fail", "Niet geslaagd"),
+			("components/PdfBlock.vue", "Next page", "Volgende pagina"),
+			("components/Controls/Link.vue", "Clear", "Wissen"),
+		):
+			with self.subTest(component=component, key=key):
+				self.assertIn(f"__('{key}')", (frontend / component).read_text())
+				self.assertEqual(self.catalog[key].string, dutch)
+
+	def test_quiz_penalty_uses_points_for_both_quantities(self):
+		message = self.catalog["Wrong answers deduct {0} {1}."].string
+		for n, unit, expected in ((1, "mark", "1 punt"), (2, "marks", "2 punten")):
+			with self.subTest(n=n):
+				self.assertEqual(
+					message.format(n, self.catalog[unit].string),
+					f"Puntenaftrek per fout antwoord: {expected}.",
+				)
 
 	def test_api_uses_the_same_language_resolver_as_the_shell(self):
 		# Execute the actual endpoint body without importing the Frappe app or

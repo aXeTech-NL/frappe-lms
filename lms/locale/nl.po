@@ -224,7 +224,7 @@ msgstr "Aankoopbeleid vereist een positief bedrag en een valuta."
 
 #: frontend/src/pages/Programs/Programs.vue:294
 msgid "A program puts courses in order, like a path for new hires or a full certification track."
-msgstr "Een programma zet cursussen in een vaste volgorde, bijvoorbeeld voor nieuwe medewerkers of voor een volledig certificeringstraject."
+msgstr "Een leertraject zet cursussen in een vaste volgorde, bijvoorbeeld voor nieuwe medewerkers of voor een volledig certificeringstraject."
 
 #: lms/templates/emails/progress_reminder.html:6
 #, python-brace-format
@@ -318,7 +318,7 @@ msgstr "Toegang beheerd door Commerce"
 
 #: frontend/src/components/CommandPalette/CommandPalette.vue:489
 msgid "Account"
-msgstr "Rekening"
+msgstr "Account"
 
 #. Label of the account_id (Data) field in DocType 'LMS Zoom Settings'
 #. Label of the account_id (Data) field in DocType 'Zoom Settings'
@@ -431,7 +431,7 @@ msgstr "Cursus toevoegen"
 
 #: frontend/src/pages/Forms/ProgramForm.vue:176
 msgid "Add Course to Program"
-msgstr "Cursus toevoegen aan leertraject"
+msgstr "Cursus toevoegen aan het leertraject"
 
 #: frontend/src/components/ChapterRow.vue:215
 msgid "Add Lesson"
@@ -439,7 +439,7 @@ msgstr "Les toevoegen"
 
 #: frontend/src/components/VideoBlock.vue:135
 msgid "Add Quiz to Video"
-msgstr "Quiz toevoegen aan video"
+msgstr "Toets toevoegen aan video"
 
 #: frontend/src/components/Controls/ChildTable.vue:86
 msgid "Add Row"
@@ -583,11 +583,11 @@ msgstr "Vragen toevoegen"
 
 #: frontend/src/components/Modals/QuizInVideo.vue:2
 msgid "Add quiz to this video"
-msgstr "Voeg een quiz toe aan deze video"
+msgstr "Voeg een toets toe aan deze video"
 
 #: frontend/src/pages/Batches/components/Assessments.vue:53
 msgid "Add quizzes, assignments or programming exercises for students to complete during this batch."
-msgstr "Voeg quizzen, opdrachten of programmeeroefeningen toe die cursisten tijdens dit groepstraject maken."
+msgstr "Voeg toetsen, opdrachten of programmeeroefeningen toe die cursisten tijdens dit groepstraject maken."
 
 #: frontend/src/components/Profile/ProfileEvaluatorDay.vue:81
 msgid "Add slot"
@@ -608,7 +608,7 @@ msgstr "Voeg cursisten toe aan de lesgroep om een mededeling te plaatsen"
 
 #: frontend/src/components/Sidebar/AppSidebar.vue:534
 msgid "Add students to your batch"
-msgstr "Voeg leerlingen toe aan je batch"
+msgstr "Voeg cursisten toe aan je lesgroep"
 
 #: frontend/src/components/Courses/CourseDetailsSection.vue:31
 #: frontend/src/components/Courses/CourseDetailsSection.vue:53
@@ -617,7 +617,7 @@ msgstr "Label toevoegen"
 
 #: frontend/src/pages/Forms/ProgramForm.vue:106
 msgid "Add the courses learners take in this program, in the order they should take them."
-msgstr "Voeg de cursussen van dit programma toe in de volgorde waarin cursisten ze volgen."
+msgstr "Voeg de cursussen van dit leertraject toe in de volgorde waarin cursisten ze volgen."
 
 #: frontend/src/pages/Batches/components/BatchCourses.vue:41
 msgid "Add the courses this batch works through. Students get access to each one when they enroll."
@@ -630,7 +630,7 @@ msgstr "Voeg de eerste les toe aan {0}"
 
 #: frontend/src/pages/Forms/ProgramForm.vue:165
 msgid "Add the people who should take this program. They get every course in it."
-msgstr "Voeg de deelnemers aan dit programma toe. Ze krijgen toegang tot alle cursussen in het programma."
+msgstr "Voeg de deelnemers aan dit leertraject toe. Ze krijgen toegang tot alle cursussen in het leertraject."
 
 #: frontend/src/pages/Setup.vue:182
 msgid "Add the people who will build courses with you, or your first learners."
@@ -765,7 +765,7 @@ msgstr "Alle betalingen"
 #: frontend/src/pages/Programs/Programs.vue:10
 #: frontend/src/pages/Programs/StudentPrograms.vue:5
 msgid "All Programs"
-msgstr "All Programs"
+msgstr "Alle leertrajecten"
 
 #: frontend/src/components/Settings/Raven/WorkspaceMembers.vue:13
 #: frontend/src/components/Settings/Raven/WorkspaceMembers.vue:187
@@ -879,7 +879,7 @@ msgstr "Bedrag (USD)"
 
 #: lms/lms/doctype/lms_batch/lms_batch.py:208
 msgid "Amount and currency are required for paid batches."
-msgstr "Bedrag en valuta zijn vereist voor betaalde batches."
+msgstr "Bedrag en valuta zijn vereist voor betaalde lesgroepen."
 
 #: lms/lms/doctype/lms_course/lms_course.py:129
 msgid "Amount and currency are required for paid certificates."
@@ -897,7 +897,7 @@ msgstr "Het bedrag moet positief zijn voor {0}."
 #: frontend/src/components/Settings/Transactions/TransactionForm.vue:39
 #: lms/lms/doctype/lms_payment/lms_payment.json:177
 msgid "Amount with GST"
-msgstr "Bedrag inclusief btw"
+msgstr "Bedrag inclusief GST"
 
 msgid "An active or scheduled entitlement already exists with a different validity window."
 msgstr "Er bestaat al een actief of gepland toegangsrecht met een andere geldigheidsperiode."
@@ -1037,13 +1037,13 @@ msgstr "Sollicitaties moeten een lijst met namen zijn."
 
 #: frontend/src/pages/JobApplications.vue:295
 msgid "Applied On"
-msgstr "Toegepast op"
+msgstr "Gesolliciteerd op"
 
 #: frontend/src/pages/MobileYou.vue:210
 msgid "Applies to this device only."
 msgstr "Geldt alleen voor dit apparaat."
 
-#: frontend/src/pages/Billing.vue:71 frontend/src/pages/JobDetail.vue:37
+#: frontend/src/pages/Billing.vue:71
 msgid "Apply"
 msgstr "Toepassen"
 
@@ -1056,6 +1056,11 @@ msgstr "GST toepassen voor India"
 #: lms/lms/doctype/lms_settings/lms_settings.json:206
 msgid "Apply Rounding on Equivalent"
 msgstr "Afronding toepassen op Equivalent"
+
+#: frontend/src/components/Modals/JobApplicationModal.vue:4
+#: frontend/src/pages/JobDetail.vue:37
+msgid "Apply for this job"
+msgstr "Solliciteren"
 
 msgid "Apply rounding on equivalent"
 msgstr "Omgerekend bedrag afronden"
@@ -1151,7 +1156,7 @@ msgstr "Naam beoordeling"
 #: lms/lms/doctype/lms_assessment/lms_assessment.json:17
 #: lms/lms/doctype/lms_lesson_assessment/lms_lesson_assessment.json:18
 msgid "Assessment Type"
-msgstr "Naam beoordeling"
+msgstr "Type beoordeling"
 
 #: frontend/src/pages/Forms/AssessmentForm.vue:144
 msgid "Assessment added successfully"
@@ -1160,7 +1165,7 @@ msgstr "Opdracht succesvol afgerond"
 #: lms/lms/doctype/lms_batch/lms_batch.py:216
 #, python-brace-format
 msgid "Assessment {0} has already been added to this batch."
-msgstr "Beoordeling {0} is al aan deze batch toegevoegd."
+msgstr "Beoordeling {0} is al aan deze lesgroep toegevoegd."
 
 #. Label of the assessments (Table) field in DocType 'Course Lesson'
 #. Label of the show_assessments (Check) field in DocType 'LMS Settings'
@@ -1462,7 +1467,7 @@ msgstr "Gemiddelde ontvangen feedback"
 
 #: frontend/src/components/Programs/ProgramProgressSummary.vue:18
 msgid "Average Progress %"
-msgstr "Gemiddelde vooruitgang %"
+msgstr "Gemiddelde voortgang (%)"
 
 #: frontend/src/components/CourseCard.vue:79
 msgid "Average Rating"
@@ -1500,15 +1505,15 @@ msgstr "Toegekend voor"
 #: frontend/src/components/Setup/SetupInvite.vue:56
 #: frontend/src/pages/Setup.vue:71 frontend/src/pages/Setup.vue:190
 msgid "Back"
-msgstr "Rug"
+msgstr "Terug"
 
 #: frontend/src/components/LessonNavButtons.vue:19
 msgid "Back to Course"
-msgstr "Terug naar koers"
+msgstr "Terug naar de cursus"
 
 #: frontend/src/pages/NotFound.vue:13
 msgid "Back to Home"
-msgstr "Terug naar huis"
+msgstr "Terug naar de startpagina"
 
 msgid "Back to course"
 msgstr "Terug naar de cursus"
@@ -2374,7 +2379,7 @@ msgstr "Laat cursisten betalen voor inschrijving in deze cursus."
 
 #: frontend/src/components/Quiz.vue:502
 msgid "Check"
-msgstr "Rekening"
+msgstr "Controleer je antwoord"
 
 #: frontend/src/pages/ProgrammingExercises/ProgrammingExercises.vue:29
 msgid "Check All Submissions"
@@ -2382,15 +2387,15 @@ msgstr "Alle inzendingen controleren"
 
 #: lms/templates/emails/mention_template.html:10
 msgid "Check Discussion"
-msgstr "Check Discussie"
+msgstr "Bekijk de discussie"
 
 #: frontend/src/pages/Forms/ProgrammingExerciseForm.vue:107
 msgid "Check Submission"
-msgstr "Controleer Inzending"
+msgstr "Bekijk inzending"
 
 #: frontend/src/pages/Forms/AssignmentForm.vue:97
 msgid "Check Submissions"
-msgstr "Controleer Inzending"
+msgstr "Bekijk inzendingen"
 
 #: lms/templates/certificates_section.html:24
 #, python-brace-format
@@ -2572,7 +2577,7 @@ msgstr "Classplus"
 #: frontend/src/components/Controls/MultiLink.vue:48
 #: frontend/src/components/Controls/MultiLink.vue:51
 msgid "Clear"
-msgstr "Doorzichtig"
+msgstr "Wissen"
 
 msgid "Clear Demo Data"
 msgstr "Demogegevens verwijderen"
@@ -2610,6 +2615,10 @@ msgstr "Duidelijk gedefinieerde rol"
 #: frontend/src/pages/Batches/components/BatchFeedback.vue:24
 msgid "Click here"
 msgstr "Klik hier"
+
+#: frontend/src/components/LessonHelp.vue:69
+msgid "Click on the add icon in the editor and select Quiz from the menu. It opens up a dialog, where you can either select a quiz from the list or create a new quiz. When you select the Create New option it redirects you to the quiz creation page."
+msgstr "Klik in de editor op het plusteken en kies Toets. Selecteer een bestaande toets of kies Maak nieuw om naar de pagina voor een nieuwe toets te gaan."
 
 #. Label of the client_id (Data) field in DocType 'LMS Zoom Settings'
 #. Label of the client_id (Data) field in DocType 'Zoom Settings'
@@ -2652,7 +2661,7 @@ msgstr "Een clientgeheim is nodig om de Google API in te schakelen"
 #: frontend/src/components/Settings/Categories.vue:10
 #: frontend/src/components/Settings/Settings.vue:56
 msgid "Close"
-msgstr "Dichtbij"
+msgstr "Sluiten"
 
 #: frontend/src/components/Enrollment/EnrollPaymentPanel.vue:25
 msgid "Close details"
@@ -2726,7 +2735,7 @@ msgstr "Voorkeur voor samenwerking"
 
 #: frontend/src/components/Sidebar/AppSidebar.vue:208
 msgid "Collapse"
-msgstr "Ineenstorting"
+msgstr "Inklappen"
 
 #. Label of the college (Data) field in DocType 'User'
 #: lms/fixtures/custom_field.json:2048
@@ -2910,7 +2919,7 @@ msgstr "Rond de toets af om de video te hervatten."
 #: frontend/src/components/VideoBlock.vue:153
 #, python-brace-format
 msgid "Complete the upcoming quiz to continue watching the video. The quiz will open in {0} {1}."
-msgstr "Voltooi de komende quiz om de video verder te bekijken. De quiz wordt geopend in {0} {1}."
+msgstr "Voltooi de komende toets om de video verder te bekijken. De toets wordt geopend in {0} {1}."
 
 #: frontend/src/components/Sidebar/AppSidebar.vue:104
 #: frontend/src/components/Sidebar/AppSidebar.vue:130
@@ -3190,6 +3199,10 @@ msgstr "Kopiëren"
 msgid "Copy link"
 msgstr "Link kopiëren"
 
+#: frontend/src/components/LessonHelp.vue:85
+msgid "Copy the URL of the video from YouTube and paste it in the editor."
+msgstr "Kopieer de link naar de YouTube-video en plak die in de editor."
+
 #. Option for the 'Company Type' (Select) field in DocType 'User'
 #: lms/fixtures/custom_field.json:1889
 msgid "Corporate Organization"
@@ -3400,7 +3413,7 @@ msgstr "Land"
 #: frontend/src/components/Settings/Transactions/TransactionForm.vue:243
 #: lms/lms/doctype/lms_payment/lms_payment.json:59
 msgid "Coupon"
-msgstr "Coupon"
+msgstr "Kortingscode"
 
 #. Label of the coupon_code (Data) field in DocType 'LMS Payment'
 #: frontend/src/components/Settings/Coupons/CouponForm.vue:17
@@ -3408,7 +3421,7 @@ msgstr "Coupon"
 #: frontend/src/pages/Billing.vue:60
 #: lms/lms/doctype/lms_payment/lms_payment.json:170
 msgid "Coupon Code"
-msgstr "coupon code"
+msgstr "Kortingscode"
 
 #: frontend/src/components/Settings/Coupons/CouponForm.vue:257
 msgid "Coupon Code is required"
@@ -3416,15 +3429,15 @@ msgstr "Een kortingscode is verplicht"
 
 #: frontend/src/components/Settings/Transactions/TransactionDetails.vue:106
 msgid "Coupon Details"
-msgstr "Details Coupon"
+msgstr "Gegevens van de kortingscode"
 
 #: frontend/src/components/Settings/Coupons/CouponForm.vue:283
 msgid "Coupon created successfully"
-msgstr "Coupon succesvol aangemaakt"
+msgstr "Kortingscode succesvol aangemaakt"
 
 #: frontend/src/components/Settings/Coupons/CouponList.vue:43
 msgid "Coupon deleted successfully"
-msgstr "Coupon succesvol verwijderd"
+msgstr "Kortingscode succesvol verwijderd"
 
 #: frontend/src/components/Settings/Coupons/CouponForm.vue:284
 msgid "Coupon updated successfully"
@@ -3636,11 +3649,11 @@ msgstr "Cursus toegevoegd aan lesgroep"
 
 #: frontend/src/pages/Forms/ProgramForm.vue:521
 msgid "Course added to program successfully"
-msgstr "Cursus succesvol toegevoegd aan programma"
+msgstr "Cursus toegevoegd aan het leertraject"
 
 #: frontend/src/pages/Forms/ProgramForm.vue:523
 msgid "Course already added to program"
-msgstr "Cursus al toegevoegd aan programma"
+msgstr "Cursus is al toegevoegd aan het leertraject"
 
 #: lms/lms/dashboard/course.py:391
 msgid "Course analytics"
@@ -3740,12 +3753,12 @@ msgstr "Cursus succesvol bijgewerkt"
 #: lms/lms/doctype/lms_batch/lms_batch.py:184
 #, python-brace-format
 msgid "Course {0} has already been added to this batch."
-msgstr "Cursus {0} is al toegevoegd aan deze batch."
+msgstr "Cursus {0} is al toegevoegd aan deze lesgroep."
 
 #: lms/lms/doctype/lms_program/lms_program.py:32
 #, python-brace-format
 msgid "Course {0} has already been added to this program."
-msgstr "Cursus {0} is al aan dit programma toegevoegd."
+msgstr "Cursus {0} is al aan dit leertraject toegevoegd."
 
 #. Label of the courses (Table) field in DocType 'LMS Batch'
 #. Label of the show_courses (Check) field in DocType 'LMS Settings'
@@ -3779,7 +3792,7 @@ msgstr "Cursussen voltooid"
 
 #: frontend/src/pages/Home/AdminHome.vue:82
 msgid "Courses Created"
-msgstr "Cursussen aangemaakt "
+msgstr "Aangemaakte cursussen"
 
 #: lms/lms/dashboard/batch.py:1549
 msgid "Courses completed"
@@ -4114,7 +4127,7 @@ msgstr "Dag"
 #: lms/templates/emails/mentor_request_creation_email.html:2
 #: lms/templates/emails/mentor_request_status_update_email.html:2
 msgid "Dear"
-msgstr "Geachte"
+msgstr "Beste"
 
 #: lms/templates/emails/batch_confirmation.html:2
 #: lms/templates/emails/batch_start_reminder.html:2
@@ -4267,7 +4280,7 @@ msgstr "Dit hoofdstuk verwijderen?"
 
 #: frontend/src/components/Settings/Coupons/CouponList.vue:51
 msgid "Delete this coupon?"
-msgstr "Deze coupon verwijderen?"
+msgstr "Deze kortingscode verwijderen?"
 
 #: frontend/src/components/CourseOutline.vue:258
 msgid "Delete this lesson?"
@@ -4602,7 +4615,7 @@ msgstr "Hier zie je wanneer een cursist zich inschrijft voor een van je cursusse
 
 #: frontend/src/pages/QuizSubmissions.vue:239
 msgid "Each time a learner takes a quiz, their answers and score show up here."
-msgstr "Hier zie je de antwoorden en score wanneer een cursist een quiz maakt."
+msgstr "Hier zie je de antwoorden en score wanneer een cursist een toets maakt."
 
 #: frontend/src/components/Settings/Badges/BadgeForm.vue:50
 msgid "Each user can only receive this badge one time."
@@ -4858,7 +4871,7 @@ msgstr "Inkomende e-mail inschakelen"
 #: frontend/src/pages/Forms/QuizForm.vue:319
 #: lms/lms/doctype/lms_quiz/lms_quiz.json:164
 msgid "Enable Negative Marking"
-msgstr "Negatieve markering inschakelen"
+msgstr "Puntenaftrek inschakelen"
 
 msgid "Enable Outgoing"
 msgstr "Uitgaande e-mail inschakelen"
@@ -4991,7 +5004,7 @@ msgstr "Voltooiing van lessen verplichten"
 #. Settings'
 #: lms/lms/doctype/lms_settings/lms_settings.json:580
 msgid "Enforce Open-ended Quiz Passing"
-msgstr "Vereisen dat cursisten slagen voor quizzen met open vragen"
+msgstr "Vereisen dat cursisten slagen voor toetsen met open vragen"
 
 #. Label of the enforce_programming_exercise_completion (Check) field in
 #. DocType 'LMS Settings'
@@ -5013,7 +5026,7 @@ msgstr "Voltooiing van toetsen verplichten"
 #. Label of the enforce_quiz_passing (Check) field in DocType 'LMS Settings'
 #: lms/lms/doctype/lms_settings/lms_settings.json:574
 msgid "Enforce Quiz Passing"
-msgstr "Vereisen dat cursisten slagen voor quizzen"
+msgstr "Vereisen dat cursisten slagen voor toetsen"
 
 #. Label of the enforce_video_completion (Check) field in DocType 'LMS
 #. Settings'
@@ -5048,7 +5061,7 @@ msgstr "Inschrijven"
 
 #: frontend/src/pages/Forms/ProgramForm.vue:177
 msgid "Enroll Member to Program"
-msgstr "Lid naar programma inschrijven"
+msgstr "Lid inschrijven voor een leertraject"
 
 #: frontend/src/components/CourseCardOverlay.vue:83
 #: frontend/src/pages/Batches/components/BatchOverlay.vue:107
@@ -5101,7 +5114,7 @@ msgstr "Ingeschreven op"
 #: frontend/src/components/CourseCard.vue:63
 #: frontend/src/pages/Programs/ProgramEnrollment.vue:66
 msgid "Enrolled Students"
-msgstr "Ingeschreven studenten"
+msgstr "Ingeschreven cursisten"
 
 #: lms/lms/dashboard/batch.py:1562 lms/lms/dashboard/course.py:414
 #: lms/lms/dashboard/course.py:521
@@ -5137,7 +5150,7 @@ msgstr "Aantal inschrijvingen"
 #: frontend/src/pages/Programs/ProgramEnrollment.vue:123
 #, python-brace-format
 msgid "Enrollment for Program {0}"
-msgstr "Inschrijving voor Programma {0}"
+msgstr "Inschrijving voor leertraject {0}"
 
 #: frontend/src/pages/Batches/components/BatchOverlay.vue:114
 msgid "Enrollment for this batch is closed"
@@ -5146,11 +5159,11 @@ msgstr "Inschrijving voor deze lesgroep is gesloten"
 #. Label of the enrollment_from_batch (Link) field in DocType 'LMS Enrollment'
 #: lms/lms/doctype/lms_enrollment/lms_enrollment.json:139
 msgid "Enrollment from Batch"
-msgstr "Inschrijving van Batch"
+msgstr "Inschrijving via lesgroep"
 
 #: lms/lms/doctype/lms_batch_enrollment/lms_batch_enrollment.py:109
 msgid "Enrollment in this batch is restricted. Please contact the Administrator."
-msgstr "Inschrijving voor deze batch is beperkt. Neem contact op met de beheerder."
+msgstr "Inschrijving voor deze lesgroep is beperkt. Neem contact op met de beheerder."
 
 #. Label of the enrollments (Int) field in DocType 'LMS Course'
 #. Label of a chart in the Learning Workspace
@@ -5179,7 +5192,7 @@ msgstr "Voer de client-Id en het clientgeheim in de Google-instellingen in om ag
 
 #: frontend/src/pages/Billing.vue:54
 msgid "Enter a Coupon Code"
-msgstr "Een couponcode invoeren"
+msgstr "Een kortingscode invoeren"
 
 #: frontend/src/components/Assessment/AssessmentBlockPreview.vue:96
 #: frontend/src/components/Assignment.vue:154
@@ -5293,7 +5306,7 @@ msgstr "Fout bij het maken van een live klas. Probeer het opnieuw. {0}"
 
 #: frontend/src/pages/Forms/QuizForm.vue:919
 msgid "Error creating quiz"
-msgstr "Fout bij het maken van de quiz"
+msgstr "Fout bij het maken van de toets"
 
 #: frontend/src/pages/Assignments.vue:289
 #, python-brace-format
@@ -5446,7 +5459,7 @@ msgstr "Evaluatie geannuleerd"
 
 #: lms/lms/doctype/lms_batch/lms_batch.py:221
 msgid "Evaluation end date cannot be less than the batch end date."
-msgstr "De einddatum van de evaluatie mag niet eerder zijn dan de einddatum van de batch."
+msgstr "De einddatum van de evaluatie mag niet eerder zijn dan de einddatum van de lesgroep."
 
 #: frontend/src/components/Profile/ProfileEvaluatorCalendar.vue:20
 msgid "Evaluation invites are off on this site"
@@ -5618,7 +5631,7 @@ msgstr "Bestaand adres"
 
 #: frontend/src/components/Sidebar/AppSidebar.vue:208
 msgid "Expand"
-msgstr "Uitbreiden"
+msgstr "Uitklappen"
 
 #: frontend/src/components/ProgrammingExercises/ExerciseTestCases.vue:52
 msgid "Expected"
@@ -5782,7 +5795,7 @@ msgstr "Gezicht niet zichtbaar"
 #: lms/lms/doctype/lms_assignment_submission/lms_assignment_submission.json:83
 #: lms/lms/doctype/lms_certificate_evaluation/lms_certificate_evaluation.json:92
 msgid "Fail"
-msgstr "Mislukking"
+msgstr "Niet geslaagd"
 
 #. Option for the 'Invite Status' (Select) field in DocType 'LMS Live Class'
 #. Option for the 'Status' (Select) field in DocType 'LMS Programming Exercise
@@ -5814,7 +5827,7 @@ msgstr "Maken van e-mailaccount is mislukt, ongeldige referenties"
 #: frontend/src/pages/Programs/ProgramEnrollment.vue:195
 #, python-brace-format
 msgid "Failed to enroll in program: {0}"
-msgstr "Inschrijving voor het programma is mislukt: {0}"
+msgstr "Inschrijving voor het leertraject is mislukt: {0}"
 
 #: lms/lms/doctype/lms_live_class/lms_live_class.py:552
 #, python-brace-format
@@ -6038,6 +6051,10 @@ msgstr "Voornaam"
 msgid "First Name is required"
 msgstr "Voornaam is verplicht"
 
+#: frontend/src/components/PdfBlock.vue:41
+msgid "Fit width"
+msgstr "Aanpassen aan paginabreedte"
+
 msgid "Fix the problems listed under the conditions first"
 msgstr "Los eerst de problemen op die onder de voorwaarden staan"
 
@@ -6181,11 +6198,11 @@ msgstr "Functie"
 
 #: frontend/src/pages/Billing.vue:36
 msgid "GST Amount"
-msgstr "BTW bedrag"
+msgstr "GST-bedrag"
 
 #: frontend/src/pages/Billing.vue:176
 msgid "GST Number"
-msgstr "BTW nummer"
+msgstr "GST-nummer (India)"
 
 #. Label of the gstin (Data) field in DocType 'LMS Payment'
 #: frontend/src/components/Settings/Transactions/TransactionForm.vue:294
@@ -6479,7 +6496,7 @@ msgstr "Groen"
 
 #: frontend/src/pages/Programs/Programs.vue:293
 msgid "Group courses into a program"
-msgstr "Cursussen bundelen in een programma"
+msgstr "Cursussen bundelen in een leertraject"
 
 msgid "Group courses under a category"
 msgstr "Groepeer cursussen in een categorie"
@@ -6507,7 +6524,7 @@ msgstr "Hallo"
 #: lms/templates/emails/published_batch_notification.html:4
 #: lms/templates/emails/published_course_notification.html:4
 msgid "Hello Learner"
-msgstr "Hallo student"
+msgstr "Hallo cursist"
 
 #: frontend/src/components/Sidebar/AppSidebar.vue:179
 #: frontend/src/components/Sidebar/AppSidebar.vue:183
@@ -6568,7 +6585,7 @@ msgstr "Verborgen testgevallen tellen mee voor de score, maar worden niet aan de
 
 #: frontend/src/pages/Setup.vue:205
 msgid "Hide"
-msgstr "Zich verstoppen"
+msgstr "Verbergen"
 
 #. Label of the hide_private (Check) field in DocType 'User'
 #: lms/fixtures/custom_field.json:592
@@ -6626,11 +6643,27 @@ msgstr "Hoe heb je over Frappe Learning gehoord?"
 msgid "How many times this code has been used so far"
 msgstr "Aantal keren dat deze code tot nu toe is gebruikt"
 
+#: frontend/src/components/LessonHelp.vue:68
+msgid "How to add a Quiz?"
+msgstr "Hoe voeg je een toets toe?"
+
+#: frontend/src/components/LessonHelp.vue:84
+msgid "How to add a YouTube Video?"
+msgstr "Hoe voeg je een YouTube-video toe?"
+
 #: frontend/src/components/LessonHelp.vue:2
 #: frontend/src/pages/Courses/CourseDetail.vue:67
 #: frontend/src/pages/Courses/CourseDetail.vue:71
 msgid "How to edit a lesson"
 msgstr "Een les bewerken"
+
+#: frontend/src/components/LessonHelp.vue:92
+msgid "How to remove an embed?"
+msgstr "Hoe verwijder je ingesloten inhoud?"
+
+#: frontend/src/components/LessonHelp.vue:76
+msgid "How to upload content from your system?"
+msgstr "Hoe upload je bestanden vanaf je apparaat?"
 
 #. Option for the 'Work Mode' (Select) field in DocType 'Job Opportunity'
 #: frontend/src/pages/Forms/JobForm.vue:317 frontend/src/pages/Jobs.vue:332
@@ -6667,7 +6700,7 @@ msgstr "Ik zag dat je gisteren Frappe Learning hebt ingesteld. Maak nu je eerste
 #: lms/lms/day1_email.py:91
 #, python-brace-format
 msgid "I noticed you started {0}. The next step is its first lesson: add a video, a document or a quiz."
-msgstr "Ik zag dat je begonnen bent met {0}. Maak nu de eerste les: voeg een video, document of quiz toe."
+msgstr "Ik zag dat je begonnen bent met {0}. Maak nu de eerste les: voeg een video, document of toets toe."
 
 #: lms/lms/day1_email.py:100
 #, python-brace-format
@@ -6946,6 +6979,10 @@ msgstr "Docentinhoud"
 msgid "Instructor Notes"
 msgstr "Docentnotities"
 
+#: frontend/src/components/LessonHelp.vue:62
+msgid "Instructor Notes are private notes that only instructors can see. They can be used to provide additional context or guidance for the lesson."
+msgstr "Docentnotities zijn alleen zichtbaar voor docenten. Je kunt ze gebruiken voor achtergrondinformatie of aanwijzingen bij de les."
+
 #. Label of the instructor_only (Check) field in DocType 'LMS Lesson
 #. Assessment'
 #: lms/lms/doctype/lms_lesson_assessment/lms_lesson_assessment.json:36
@@ -6999,7 +7036,7 @@ msgstr "Interesse"
 #: frontend/src/components/Sidebar/AppSidebar.vue:550
 #: frontend/src/components/Sidebar/AppSidebar.vue:553
 msgid "Introduction"
-msgstr "Invoering"
+msgstr "Introductie"
 
 #: lms/lms/onboarding.py:92
 msgid "Invalid Password"
@@ -7007,11 +7044,11 @@ msgstr "ongeldig wachtwoord"
 
 #: lms/lms/doctype/course_lesson/course_lesson.py:120
 msgid "Invalid Quiz ID"
-msgstr "Ongeldige quiz-ID"
+msgstr "Ongeldige toets-ID"
 
 #: lms/lms/doctype/course_lesson/course_lesson.py:133
 msgid "Invalid Quiz ID in content"
-msgstr "Ongeldige Quiz ID in de inhoud"
+msgstr "Ongeldige toets-ID in de inhoud"
 
 #: lms/lms/course_import_export.py:455 lms/lms/course_import_export.py:1175
 msgid "Invalid ZIP file"
@@ -7331,11 +7368,11 @@ msgstr "JavaScript"
 #. Label of the job (Link) field in DocType 'LMS Job Application'
 #: lms/job/doctype/lms_job_application/lms_job_application.json:40
 msgid "Job"
-msgstr "Taak"
+msgstr "Vacature"
 
 #: frontend/src/pages/Forms/JobForm.vue:25
 msgid "Job Details"
-msgstr "Job Details"
+msgstr "Vacaturegegevens"
 
 #: lms/www/_lms.py:219
 msgid "Job Openings"
@@ -7505,22 +7542,22 @@ msgstr "LMS Badge Toewijzing"
 #: lms/lms/doctype/lms_coupon_item/lms_coupon_item.json:18
 #: lms/lms/doctype/lms_payment/lms_payment.json:142
 msgid "LMS Batch"
-msgstr "LMS Batch"
+msgstr "LMS-lesgroep"
 
 #. Name of a DocType
 #: lms/lms/doctype/lms_batch_enrollment/lms_batch_enrollment.json:90
 msgid "LMS Batch Enrollment"
-msgstr "LMS-batchinschrijving"
+msgstr "LMS-lesgroepinschrijving"
 
 #. Name of a DocType
 #: lms/lms/doctype/lms_batch_feedback/lms_batch_feedback.json:83
 msgid "LMS Batch Feedback"
-msgstr "LMS Batch Terugkoppeling"
+msgstr "Feedback over LMS-lesgroep"
 
 #. Name of a DocType
 #: lms/lms/doctype/lms_batch_timetable/lms_batch_timetable.json:86
 msgid "LMS Batch Timetable"
-msgstr "LMS Batch Tijdtabel"
+msgstr "Rooster van LMS-lesgroep"
 
 #. Name of a DocType
 #: lms/lms/doctype/lms_category/lms_category.json:28
@@ -7550,12 +7587,12 @@ msgstr "LMS-inhoudsauteur"
 #. Name of a DocType
 #: lms/lms/doctype/lms_coupon/lms_coupon.json:120
 msgid "LMS Coupon"
-msgstr "LMS Coupon"
+msgstr "LMS-kortingscode"
 
 #. Name of a DocType
 #: lms/lms/doctype/lms_coupon_item/lms_coupon_item.json:36
 msgid "LMS Coupon Item"
-msgstr "LMS Coupon item"
+msgstr "Onderdeel van LMS-kortingscode"
 
 #. Option for the 'Reference DocType' (Select) field in DocType 'LMS Coupon
 #. Item'
@@ -7636,17 +7673,17 @@ msgstr "LMS Betaling"
 #. Name of a DocType
 #: lms/lms/doctype/lms_program/lms_program.json:106
 msgid "LMS Program"
-msgstr "LMS Programma"
+msgstr "LMS-leertraject"
 
 #. Name of a DocType
 #: lms/lms/doctype/lms_program_course/lms_program_course.json:37
 msgid "LMS Program Course"
-msgstr "LMS Programma Cursus"
+msgstr "Cursus in LMS-leertraject"
 
 #. Name of a DocType
 #: lms/lms/doctype/lms_program_member/lms_program_member.json:47
 msgid "LMS Program Member"
-msgstr "LMS Programma Lid"
+msgstr "Deelnemer aan LMS-leertraject"
 
 #. Name of a DocType
 #: lms/lms/doctype/lms_programming_exercise/lms_programming_exercise.json:84
@@ -7666,22 +7703,22 @@ msgstr "LMS Vraag"
 #. Name of a DocType
 #: lms/lms/doctype/lms_quiz/lms_quiz.json:210
 msgid "LMS Quiz"
-msgstr "LMS Quiz"
+msgstr "LMS-toets"
 
 #. Name of a DocType
 #: lms/lms/doctype/lms_quiz_question/lms_quiz_question.json:65
 msgid "LMS Quiz Question"
-msgstr "LMS Quiz Vraag"
+msgstr "LMS-toetsvraag"
 
 #. Name of a DocType
 #: lms/lms/doctype/lms_quiz_result/lms_quiz_result.json:80
 msgid "LMS Quiz Result"
-msgstr "LMS Quiz Resultaat"
+msgstr "LMS-toetsresultaat"
 
 #. Name of a DocType
 #: lms/lms/doctype/lms_quiz_submission/lms_quiz_submission.json:139
 msgid "LMS Quiz Submission"
-msgstr "LMS Quiz Inzending"
+msgstr "LMS-toetsinzending"
 
 #. Name of a DocType
 #: lms/lms/doctype/lms_quiz_violation_log/lms_quiz_violation_log.json:51
@@ -7731,7 +7768,7 @@ msgstr "LMS bron"
 #: lms/lms/doctype/lms_video_watch_duration/lms_video_watch_duration.json:156
 #: lms/lms/doctype/user_skill/user_skill.json:47
 msgid "LMS Student"
-msgstr "LMS Student"
+msgstr "LMS-cursist"
 
 #. Name of a DocType
 #: lms/lms/doctype/lms_test_case/lms_test_case.json:49
@@ -7892,11 +7929,11 @@ msgstr "Verlaten zonder op te slaan?"
 #. Participant'
 #: lms/lms/doctype/lms_live_class_participant/lms_live_class_participant.json:67
 msgid "Left At"
-msgstr "Achtergelaten bij"
+msgstr "Vertrokken om"
 
 #: frontend/src/components/Modals/LiveClassAttendance.vue:19
 msgid "Left at"
-msgstr "Achtergelaten bij"
+msgstr "Vertrokken om"
 
 #. Option for the 'Text Direction' (Select) field in DocType 'LMS Settings'
 #: frontend/src/components/Settings/Preferences.vue:241
@@ -8075,7 +8112,7 @@ msgstr "Beperk Vragen Tot"
 
 #: lms/lms/doctype/lms_quiz/lms_quiz.py:99
 msgid "Limit cannot be greater than or equal to the number of questions in the quiz."
-msgstr "Limiet kan niet groter zijn dan of gelijk zijn aan het aantal vragen in de quiz."
+msgstr "Limiet kan niet groter zijn dan of gelijk zijn aan het aantal vragen in de toets."
 
 #: frontend/src/components/Settings/Raven/WorkspaceChannels.vue:178
 #: frontend/src/components/Settings/Raven/WorkspaceList.vue:188
@@ -8149,6 +8186,10 @@ msgstr "Meer laden"
 #: frontend/src/components/Modals/FeedbackModal.vue:308
 msgid "Load more"
 msgstr "Meer laden"
+
+#: frontend/src/components/PdfBlock.vue:73
+msgid "Loading PDF…"
+msgstr "PDF laden…"
 
 #: frontend/src/components/ProctoringMonitor.vue:169
 msgid "Loading camera…"
@@ -8249,7 +8290,7 @@ msgstr "Op zoek naar een nieuwe baan of wil je talent aannemen?"
 
 #: lms/templates/emails/payment_reminder.html:23
 msgid "Looking forward to seeing you enrolled!"
-msgstr "We kijken ernaar uit je ingeschreven te zien!"
+msgstr "We verwelkomen je graag als cursist!"
 
 #: frontend/src/pages/Batches/components/BatchStudentRowCell.vue:24
 #: frontend/src/pages/Batches/components/BatchStudentSheet.vue:681
@@ -8354,7 +8395,7 @@ msgstr "Handmatig beoordeeld"
 
 #: frontend/src/components/Quiz.vue:334
 msgid "Mark"
-msgstr "Markeer"
+msgstr "Punt"
 
 #: frontend/src/components/Notifications/NotificationPanel.vue:26
 #: frontend/src/components/Notifications/NotificationPanel.vue:29
@@ -8390,12 +8431,12 @@ msgstr "Marktplaats"
 #: lms/lms/doctype/lms_quiz_question/lms_quiz_question.json:29
 #: lms/lms/doctype/lms_quiz_result/lms_quiz_result.json:64
 msgid "Marks"
-msgstr "Tekens"
+msgstr "Punten"
 
 #. Label of the marks_to_cut (Int) field in DocType 'LMS Quiz'
 #: lms/lms/doctype/lms_quiz/lms_quiz.json:171
 msgid "Marks To Cut"
-msgstr "Markering om te knippen"
+msgstr "Af te trekken punten"
 
 #: lms/lms/doctype/lms_quiz_submission/lms_quiz_submission.py:110
 #, python-brace-format
@@ -8410,7 +8451,7 @@ msgstr "Punten voor vraag {0}"
 #. Label of the marks_out_of (Int) field in DocType 'LMS Quiz Result'
 #: lms/lms/doctype/lms_quiz_result/lms_quiz_result.json:70
 msgid "Marks out of"
-msgstr "Cijfers van de"
+msgstr "Maximaal aantal punten"
 
 #: frontend/src/pages/Forms/QuizForm.vue:325
 msgid "Marks to Deduct"
@@ -8418,7 +8459,7 @@ msgstr "Af te trekken punten"
 
 #: frontend/src/pages/QuizSubmission.vue:149
 msgid "Marks:"
-msgstr "Tekens:"
+msgstr "Punten:"
 
 #. Label of the max_attempts (Int) field in DocType 'LMS Quiz'
 #: frontend/src/pages/Quizzes.vue:224 lms/lms/doctype/lms_quiz/lms_quiz.json:62
@@ -8621,15 +8662,15 @@ msgstr "Lid toegevoegd"
 
 #: frontend/src/pages/Forms/ProgramForm.vue:544
 msgid "Member added to program successfully"
-msgstr "Lid succesvol toegevoegd aan programma"
+msgstr "Lid toegevoegd aan het leertraject"
 
 #: frontend/src/pages/Forms/ProgramForm.vue:546
 msgid "Member already added to program"
-msgstr "Lid al toegevoegd aan programma"
+msgstr "Lid is al toegevoegd aan het leertraject"
 
 #: lms/lms/doctype/lms_batch_enrollment/lms_batch_enrollment.py:142
 msgid "Member already enrolled in this batch"
-msgstr "Lid is al ingeschreven in deze batch"
+msgstr "Lid is al ingeschreven in deze lesgroep"
 
 #: lms/lms/doctype/lms_badge_assignment/lms_badge_assignment.py:69
 #, python-brace-format
@@ -9042,7 +9083,7 @@ msgstr "Nieuw kanaal"
 
 #: frontend/src/components/Settings/Coupons/CouponForm.vue:211
 msgid "New Coupon"
-msgstr "Nieuwe coupon"
+msgstr "Nieuwe kortingscode"
 
 #: frontend/src/pages/CertifiedParticipants.vue:19
 #: frontend/src/pages/Courses/Courses.vue:23
@@ -9075,7 +9116,7 @@ msgstr "Nieuwe import"
 #: frontend/src/pages/Forms/JobForm.vue:348 frontend/src/pages/Jobs.vue:23
 #: frontend/src/pages/Jobs.vue:45
 msgid "New Job"
-msgstr "Nieuwe Job"
+msgstr "Nieuwe vacature"
 
 #: lms/job/doctype/lms_job_application/lms_job_application.py:64
 msgid "New Job Applicant"
@@ -9115,7 +9156,7 @@ msgstr "Nieuwe programmeeroefening"
 #: frontend/src/pages/Forms/QuizForm.vue:1096 frontend/src/pages/Quizzes.vue:25
 #: frontend/src/pages/Quizzes.vue:46
 msgid "New Quiz"
-msgstr "Nieuwe Quiz"
+msgstr "Nieuwe toets"
 
 #: lms/www/new-sign-up.html:3
 msgid "New Sign Up"
@@ -9144,7 +9185,7 @@ msgstr "Nieuwe groepen staan hier tot je ze publiceert. Zo krijgen cursisten all
 #: lms/lms/utils.py:744
 #, python-brace-format
 msgid "New comment in batch {0}"
-msgstr "Nieuwe reactie in batch {0}"
+msgstr "Nieuwe reactie in lesgroep {0}"
 
 #: frontend/src/pages/Courses/Courses.vue:406
 msgid "New courses wait here while you build them. Publish one when it is ready."
@@ -9163,7 +9204,7 @@ msgstr "Nieuwe les"
 
 #: frontend/src/components/Setup/SetupPreview.vue:236
 msgid "New manager programme"
-msgstr "Programma voor nieuwe managers"
+msgstr "Leertraject voor nieuwe managers"
 
 #: frontend/src/components/Profile/ChangePasswordDialog.vue:19
 msgid "New password"
@@ -9175,7 +9216,7 @@ msgstr "Nieuwe betaling"
 
 #: frontend/src/pages/Programs/Programs.vue:301
 msgid "New programs wait here until you publish them, so learners only see finished paths."
-msgstr "Nieuwe programma’s staan hier tot je ze publiceert. Zo zien cursisten alleen afgeronde leertrajecten."
+msgstr "Nieuwe leertrajecten staan hier tot je ze publiceert. Zo zien cursisten alleen afgeronde leertrajecten."
 
 #: frontend/src/components/Quiz/QuestionDialog.vue:5
 #: frontend/src/pages/Forms/QuizForm.vue:91
@@ -9215,6 +9256,10 @@ msgstr "Volgende les"
 msgid "Next live class Tuesday"
 msgstr "Volgende live les op dinsdag"
 
+#: frontend/src/components/PdfBlock.vue:21
+msgid "Next page"
+msgstr "Volgende pagina"
+
 #: frontend/src/components/Settings/Raven/WorkspaceMembers.vue:266
 #: lms/lms/dashboard/batch.py:1593 lms/lms/dashboard/batch.py:1594
 msgid "No"
@@ -9234,7 +9279,7 @@ msgstr "Geen meldingen"
 
 #: frontend/src/components/Quiz.vue:1955
 msgid "No Quiz submissions found"
-msgstr "Geen inzendingen van een quiz gevonden"
+msgstr "Geen toetsinzendingen gevonden"
 
 #. Option for the 'Auto Recording' (Select) field in DocType 'LMS Live Class'
 #: lms/lms/doctype/lms_live_class/lms_live_class.json:139
@@ -9462,11 +9507,11 @@ msgstr "Nog geen vragen"
 
 #: frontend/src/pages/QuizSubmissions.vue:238
 msgid "No quiz attempts yet"
-msgstr "Nog geen quizpogingen"
+msgstr "Nog geen toetspogingen"
 
 #: frontend/src/components/Modals/QuizInVideo.vue:63
 msgid "No quizzes added yet."
-msgstr "Er zijn nog geen quizzen toegevoegd."
+msgstr "Er zijn nog geen toetsen toegevoegd."
 
 #: frontend/src/components/Notifications/NotificationPanel.vue:150
 msgid "No read notifications"
@@ -9480,7 +9525,7 @@ msgstr "Geen resultaten"
 
 #: frontend/src/components/CommandPalette/CommandPalette.vue:52
 msgid "No results found"
-msgstr "No results found"
+msgstr "Geen resultaten gevonden"
 
 #: frontend/src/pages/Courses/components/CourseFeedbackPanel.vue:23
 msgid "No reviews yet"
@@ -9577,7 +9622,7 @@ msgstr "Geen ongepubliceerde cursussen"
 
 #: frontend/src/pages/Programs/Programs.vue:300
 msgid "No unpublished programs"
-msgstr "Geen ongepubliceerde programma’s"
+msgstr "Geen ongepubliceerde leertrajecten"
 
 #: frontend/src/components/Notifications/NotificationPanel.vue:149
 msgid "No unread notifications"
@@ -9606,7 +9651,7 @@ msgstr "Er is geen werkruimte om dit kanaal in te maken. Ga terug en begin opnie
 #: lms/templates/course_list.html:13
 #, python-brace-format
 msgid "No {0}"
-msgstr "Nee {0}"
+msgstr "Geen {0}"
 
 #: frontend/src/components/Layouts/EmptyStateLayout.vue:40
 #: frontend/src/components/Layouts/ListPage.vue:325
@@ -9630,6 +9675,10 @@ msgstr "Geen {0} gevonden voor {1}"
 #, python-brace-format
 msgid "No {0} yet"
 msgstr "Nog geen {0}"
+
+#: frontend/src/components/Quiz.vue:1914
+msgid "No."
+msgstr "Nr."
 
 #: frontend/src/components/Settings/Raven/WorkspaceMembers.vue:69
 msgid "Nobody is in a channel of this workspace yet."
@@ -9846,7 +9895,7 @@ msgstr "Notion"
 
 #: frontend/src/pages/Batches/components/AdminBatchDashboard.vue:124
 msgid "Number of Students"
-msgstr "Aantal studenten"
+msgstr "Aantal cursisten"
 
 #: frontend/src/pages/Batches/BatchForm.vue:72
 msgid "Number of seats available"
@@ -10023,7 +10072,7 @@ msgstr "Alleen de docenten van deze cursus en moderators kunnen het cursusdashbo
 
 #: frontend/src/pages/Forms/ChapterForm.vue:325
 msgid "Only zip files are allowed"
-msgstr "Alleen afbeeldingsbestanden zijn toegestaan"
+msgstr "Alleen ZIP-bestanden zijn toegestaan."
 
 #: frontend/src/utils/index.js:764
 #, python-brace-format
@@ -10051,7 +10100,7 @@ msgstr "Open cursus"
 #: lms/lms/doctype/lms_question/lms_question.json:92
 #: lms/lms/doctype/lms_quiz_question/lms_quiz_question.json:55
 msgid "Open Ended"
-msgstr "Open einde"
+msgstr "Open vraag"
 
 #: frontend/src/components/Profile/ProfileEvaluatorCalendar.vue:154
 msgid "Open Google Settings"
@@ -10080,9 +10129,17 @@ msgstr "Open vraag"
 msgid "Open in Raven"
 msgstr "Openen in Raven"
 
+#: frontend/src/components/PdfBlock.vue:59
+msgid "Open in new tab"
+msgstr "Openen in een nieuw tabblad"
+
 #: frontend/src/components/Settings/Transactions/TransactionDetails.vue:16
 msgid "Open the "
 msgstr "Open de "
+
+#: frontend/src/components/PdfBlock.vue:78
+msgid "Open the PDF in a new tab"
+msgstr "PDF openen in een nieuw tabblad"
 
 #: frontend/src/components/CourseEditorEmptyState.vue:173
 msgid "Open the chapters below to choose a lesson, or add a new one."
@@ -10361,7 +10418,7 @@ msgstr "Gedeeltelijk voltooid"
 #: lms/lms/doctype/lms_assignment_submission/lms_assignment_submission.json:83
 #: lms/lms/doctype/lms_certificate_evaluation/lms_certificate_evaluation.json:92
 msgid "Pass"
-msgstr "Doorgang"
+msgstr "Geslaagd"
 
 #: lms/lms/feedback.py:18
 msgid "Pass low_only as true or false."
@@ -10651,7 +10708,7 @@ msgstr "Je kunt alleen betalingen vastleggen voor een betaalde cursus of een gek
 #: frontend/src/components/Modals/Event.vue:399 lms/lms/dashboard/common.py:311
 #: lms/lms/doctype/lms_certificate_evaluation/lms_certificate_evaluation.json:92
 msgid "Pending"
-msgstr "In afwachting van"
+msgstr "In afwachting"
 
 #: frontend/src/pages/Profile.vue:337
 msgid "People"
@@ -10859,7 +10916,7 @@ msgstr "Vul de verplichte velden in: {0}"
 #: lms/lms/doctype/lms_batch/lms_batch.py:202
 #, python-brace-format
 msgid "Please install the Payments App to create a paid batch. Refer to the documentation for more details. {0}"
-msgstr "Installeer de Betaal App om een betaalde batch aan te maken. Raadpleeg de documentatie voor meer informatie. {0}"
+msgstr "Installeer de Payments-app om een betaalde lesgroep aan te maken. Meer informatie vind je in de documentatie. {0}"
 
 #: lms/lms/doctype/lms_course/lms_course.py:110
 #, python-brace-format
@@ -10882,7 +10939,7 @@ msgstr "Log in om je toegangsrechten te bekijken."
 
 #: frontend/src/components/QuizBlock.vue:5
 msgid "Please login to access the quiz."
-msgstr "Log in om toegang te krijgen tot de quiz."
+msgstr "Log in om toegang te krijgen tot de toets."
 
 #: frontend/src/pages/Billing.vue:239
 msgid "Please login to access this page."
@@ -10981,7 +11038,7 @@ msgstr "Selecteer een betaling voor het gekochte certificaat."
 
 #: frontend/src/components/Modals/QuizInVideo.vue:144
 msgid "Please select a quiz"
-msgstr "Selecteer een quiz"
+msgstr "Selecteer een toets"
 
 #: frontend/src/components/Modals/EvaluationModal.vue:132
 msgid "Please select a slot for your evaluation."
@@ -11229,6 +11286,10 @@ msgstr "Vorige"
 msgid "Previous lesson"
 msgstr "Vorige les"
 
+#: frontend/src/components/PdfBlock.vue:9
+msgid "Previous page"
+msgstr "Vorige pagina"
+
 #, python-brace-format
 msgid "Price must be a positive number for {0}."
 msgstr "De prijs moet positief zijn voor {0}."
@@ -11239,7 +11300,7 @@ msgstr "Prijzen, betaalperioden en toestemming voor terugkerende betalingen word
 #. Label of the pricing_tab (Tab Break) field in DocType 'LMS Batch'
 #: lms/lms/doctype/lms_batch/lms_batch.json:283
 msgid "Pricing"
-msgstr "pricing"
+msgstr "Prijzen"
 
 #. Label of the pricing_tab (Tab Break) field in DocType 'LMS Course'
 #: lms/lms/doctype/lms_course/lms_course.json:226
@@ -11431,7 +11492,7 @@ msgstr "De voortgang voor deze les is al vastgelegd."
 
 #: frontend/src/pages/Batches/components/AdminBatchDashboard.vue:121
 msgid "Progress of students in courses and assessments"
-msgstr "Voortgang van studenten in cursussen en beoordelingen"
+msgstr "Voortgang van cursisten in cursussen en beoordelingen"
 
 #: frontend/src/components/Settings/PaymentGateways/PaymentGatewayForm.vue:20
 msgid "Provider"
@@ -11654,7 +11715,7 @@ msgstr "Toets"
 #. Label of the quiz_id (Data) field in DocType 'Course Lesson'
 #: lms/lms/doctype/course_lesson/course_lesson.json:91
 msgid "Quiz ID"
-msgstr "Quiz ID"
+msgstr "Toets-ID"
 
 #: frontend/src/pages/Courses/StudentCourseProgress.vue:81
 msgid "Quiz Progress"
@@ -11667,15 +11728,15 @@ msgstr "Toetsvoortgang"
 #: lms/lms/doctype/lms_quiz_violation_log/lms_quiz_violation_log.json:19
 #: lms/lms/workspace/learning/learning.json:79
 msgid "Quiz Submission"
-msgstr "Quiz inzending"
+msgstr "Toetsinzending"
 
 #: frontend/src/pages/QuizSubmissions.vue:250
 msgid "Quiz Submissions"
-msgstr "Toets inzendingen"
+msgstr "Toetsinzendingen"
 
 #: frontend/src/components/Quiz.vue:740
 msgid "Quiz Summary"
-msgstr "Toets samenvatting"
+msgstr "Toetssamenvatting"
 
 #. Label of the quiz_title (Data) field in DocType 'LMS Quiz Submission'
 #: lms/lms/doctype/lms_quiz_submission/lms_quiz_submission.json:117
@@ -11693,7 +11754,7 @@ msgstr "De toets wordt automatisch ingeleverd zodra dit aantal overtredingen is 
 
 #: frontend/src/pages/Courses/components/CourseStudentSheet.vue:411
 msgid "Quiz average"
-msgstr "Gemiddelde quizscore"
+msgstr "Gemiddelde toetsscore"
 
 #: frontend/src/pages/Forms/QuizForm.vue:502 frontend/src/pages/Quizzes.vue:184
 msgid "Quiz deleted successfully"
@@ -11701,7 +11762,7 @@ msgstr "Toets verwijderd"
 
 #: lms/plugins.py:97
 msgid "Quiz is not available to Guest users. Please login to continue."
-msgstr "Quiz is niet beschikbaar voor gasten gebruikers. Log in om door te gaan."
+msgstr "Log in om deze toets te maken."
 
 #: lms/lms/utils.py:2470
 msgid "Quiz must be a string."
@@ -11725,12 +11786,12 @@ msgstr "Toetsonderwerpen"
 
 #: frontend/src/pages/Forms/QuizForm.vue:1003
 msgid "Quiz updated successfully"
-msgstr "Quiz is succesvol bijgewerkt"
+msgstr "Toets bijgewerkt"
 
 #. Description of the 'Quiz ID' (Data) field in DocType 'Course Lesson'
 #: lms/lms/doctype/course_lesson/course_lesson.json:88
 msgid "Quiz will appear at the bottom of the lesson."
-msgstr "Quiz zal verschijnen aan de onderkant van de les."
+msgstr "De toets verschijnt onderaan de les."
 
 #: frontend/src/components/Sidebar/AppSidebar.vue:583
 #: frontend/src/pages/Forms/QuizForm.vue:1088
@@ -11744,7 +11805,7 @@ msgstr "Toetsen"
 
 #: frontend/src/components/Modals/QuizInVideo.vue:29
 msgid "Quizzes in this video"
-msgstr "Toets in deze video"
+msgstr "Toetsen in deze video"
 
 #: lms/lms/doctype/lms_course/lms_course.py:74
 msgid "Quizzes without questions"
@@ -11857,11 +11918,11 @@ msgstr "Ingewisseld"
 #. Label of the redemption_count (Int) field in DocType 'LMS Coupon'
 #: lms/lms/doctype/lms_coupon/lms_coupon.json:106
 msgid "Redemption Count"
-msgstr "Aantal aflossingen"
+msgstr "Aantal keer gebruikt"
 
 #: frontend/src/components/Settings/Coupons/CouponDetails.vue:63
 msgid "Redemptions Count"
-msgstr "Aflossingen tellen"
+msgstr "Aantal keer gebruikt"
 
 #. Label of the reference_docname (Dynamic Link) field in DocType 'LMS Batch
 #. Timetable'
@@ -11912,6 +11973,10 @@ msgstr "Registreer nu"
 #: lms/lms/user.py:38
 msgid "Registered but disabled"
 msgstr "Geregistreerd maar uitgeschakeld"
+
+#: lms/templates/emails/mentor_request_status_update_email.html:4
+msgid "Rejected"
+msgstr "Afgewezen"
 
 #. Label of the related_courses (Table) field in DocType 'LMS Course'
 #. Name of a DocType
@@ -12170,13 +12235,13 @@ msgstr "Resultaat"
 #. Label of the resume (Attach) field in DocType 'LMS Job Application'
 #: lms/job/doctype/lms_job_application/lms_job_application.json:28
 msgid "Resume"
-msgstr "Hervat"
+msgstr "Cv"
 
 #: frontend/src/components/Quiz.vue:144 frontend/src/components/Quiz.vue:152
 #: frontend/src/components/Quiz.vue:165 frontend/src/components/Quiz.vue:184
 #: frontend/src/components/Quiz.vue:284 frontend/src/components/Quiz.vue:594
 msgid "Resume Video"
-msgstr "Cv-video"
+msgstr "Video hervatten"
 
 #: frontend/src/pages/Home/Home.vue:172
 msgid "Resume where you left off"
@@ -12328,7 +12393,7 @@ msgstr "Voer je code uit om de testgevallen te controleren"
 
 #: frontend/src/components/ProgrammingExercises/ExerciseWorkspace.vue:25
 msgid "Running"
-msgstr "Rennen"
+msgstr "Code wordt uitgevoerd…"
 
 #: frontend/src/components/ProgrammingExercises/ExerciseConsole.vue:38
 #: frontend/src/components/ProgrammingExercises/ExerciseConsole.vue:94
@@ -12562,7 +12627,11 @@ msgstr "Score"
 #. Label of the score_out_of (Int) field in DocType 'LMS Quiz Submission'
 #: lms/lms/doctype/lms_quiz_submission/lms_quiz_submission.json:85
 msgid "Score Out Of"
-msgstr "Score van de"
+msgstr "Maximaal aantal punten"
+
+#: frontend/src/components/Quiz.vue:1930
+msgid "Score out of"
+msgstr "Maximaal aantal punten"
 
 #: frontend/src/components/CommandPalette/CommandPalette.vue:10
 #: frontend/src/components/Layouts/ListPage.vue:17
@@ -12775,7 +12844,7 @@ msgstr "Selecteer een vraag om de discussie te bekijken"
 
 #: frontend/src/components/AssessmentPlugin.vue:27
 msgid "Select a quiz"
-msgstr "Selecteer een quiz"
+msgstr "Selecteer een toets"
 
 #: frontend/src/pages/Billing.vue:135
 msgid "Select a state"
@@ -12893,7 +12962,7 @@ msgstr "Stuur een e-mail naar {0}"
 #. DocType 'LMS Settings'
 #: lms/lms/doctype/lms_settings/lms_settings.json:487
 msgid "Send Notification for Published Batches"
-msgstr "Verzend een melding voor gepubliceerde batches"
+msgstr "Verzend een melding voor gepubliceerde lesgroepen"
 
 #. Label of the send_notification_for_published_courses (Select) field in
 #. DocType 'LMS Settings'
@@ -13083,7 +13152,7 @@ msgstr "Korte beschrijving"
 
 #: frontend/src/pages/Batches/BatchForm.vue:188
 msgid "Short description of the batch"
-msgstr "Korte beschrijving van de batch"
+msgstr "Korte beschrijving van de lesgroep"
 
 #: frontend/src/pages/Forms/NewCourseForm.vue:84
 msgid "Short introduction"
@@ -13096,26 +13165,24 @@ msgstr "Tonen"
 #. Label of the show_answer (Check) field in DocType 'LMS Assignment'
 #: lms/lms/doctype/lms_assignment/lms_assignment.json:60
 msgid "Show Answer"
-msgstr "Toon Antwoord"
+msgstr "Antwoord tonen"
 
 #. Label of the show_answers (Check) field in DocType 'LMS Quiz'
 #: frontend/src/pages/Forms/QuizForm.vue:291 frontend/src/pages/Quizzes.vue:232
 #: lms/lms/doctype/lms_quiz/lms_quiz.json:85
 msgid "Show Answers"
-msgstr "Toon Antwoord"
+msgstr "Antwoorden tonen"
 
 #. Label of the show_submission_history (Check) field in DocType 'LMS Quiz'
 #: frontend/src/pages/Forms/QuizForm.vue:299
 #: lms/lms/doctype/lms_quiz/lms_quiz.json:99
 msgid "Show Submission History"
-msgstr ""
-"\n"
-"Geschiedenis van inzending tonen"
+msgstr "Eerdere inzendingen tonen"
 
 #. Label of the column_break_2 (Column Break) field in DocType 'LMS Settings'
 #: lms/lms/doctype/lms_settings/lms_settings.json:126
 msgid "Show Tab in Batch"
-msgstr "Tabblad in batch weergeven"
+msgstr "Tabblad in lesgroep weergeven"
 
 #. Label of the show_usd_equivalent (Check) field in DocType 'LMS Settings'
 #: lms/lms/doctype/lms_settings/lms_settings.json:193
@@ -13218,7 +13285,7 @@ msgstr "Wordt overal getoond waar deze badge wordt toegekend."
 #: frontend/src/pages/Forms/QuizForm.vue:305
 #: lms/lms/doctype/lms_quiz/lms_quiz.json:124
 msgid "Shuffle Questions"
-msgstr "Willekeurige vragen"
+msgstr "Vraagvolgorde door elkaar halen"
 
 #. Label of the sidebar_tab (Tab Break) field in DocType 'LMS Settings'
 #: lms/lms/doctype/lms_settings/lms_settings.json:290
@@ -13574,6 +13641,11 @@ msgstr "Statistieken"
 msgid "Status"
 msgstr "Status"
 
+#: lms/templates/emails/mentor_request_status_update_email.html:4
+#, python-brace-format
+msgid "Status of your mentor request for {0}: {1}."
+msgstr "Status van je mentorverzoek voor {0}: {1}."
+
 #: frontend/src/pages/Batches/components/Assessments.vue:206
 msgid "Status/Percentage"
 msgstr "Status/percentage"
@@ -13685,7 +13757,7 @@ msgstr "Cursisten moeten elke les afronden voordat de volgende wordt geopend."
 #. Description of the 'Paid Batch' (Check) field in DocType 'LMS Batch'
 #: lms/lms/doctype/lms_batch/lms_batch.json:125
 msgid "Students will be enrolled in a paid batch once they complete the payment"
-msgstr "Studenten worden ingeschreven in een betaalde batch zodra ze de betaling hebben voltooid"
+msgstr "Cursisten worden ingeschreven in een betaalde lesgroep zodra ze de betaling hebben voltooid"
 
 #: frontend/src/components/Enrollment/StudentPicker.vue:70
 msgid "Students you add will be listed here."
@@ -13801,7 +13873,7 @@ msgstr "Succes"
 
 #: frontend/src/pages/Programs/ProgramEnrollment.vue:184
 msgid "Successfully enrolled in program"
-msgstr "Succesvol ingeschreven in programma"
+msgstr "Ingeschreven voor het leertraject"
 
 #. Label of the summary (Small Text) field in DocType 'LMS Certificate
 #. Evaluation'
@@ -14019,7 +14091,7 @@ msgstr "Testgevallen"
 
 #: frontend/src/pages/QuizPage.vue:67
 msgid "Test Quiz"
-msgstr "Quiz testen"
+msgstr "Toets testen"
 
 #: frontend/src/components/ProgrammingExercises/ExerciseWorkspace.vue:45
 msgid "Test cases"
@@ -14101,7 +14173,7 @@ msgstr "De badge die wordt toegekend."
 
 #: lms/lms/utils.py:4050
 msgid "The batch does not exist."
-msgstr "De batch bestaat niet."
+msgstr "De lesgroep bestaat niet."
 
 #: frontend/src/pages/Batches/components/AdminBatchDashboard.vue:260
 msgid "The batch has not started"
@@ -14139,7 +14211,7 @@ msgstr "De ingestelde betaalgateway {0} bestaat niet. Neem contact op met de beh
 #: lms/lms/utils.py:3142
 #, python-brace-format
 msgid "The coupon code '{0}' is invalid."
-msgstr "De coupon code '{0}' is ongeldig."
+msgstr "De kortingscode '{0}' is ongeldig."
 
 #: frontend/src/components/Settings/Transactions/TransactionForm.vue:235
 msgid "The coupon this payment was discounted by."
@@ -14312,7 +14384,7 @@ msgstr "Het brondocument bestaat niet."
 
 #: lms/lms/utils.py:2808 lms/lms/utils.py:3636
 msgid "The specified batch does not exist."
-msgstr "De batch bestaat niet."
+msgstr "De lesgroep bestaat niet."
 
 #: lms/patches/create_mentor_request_email_templates.py:36
 msgid "The status of your application has changed."
@@ -14363,7 +14435,7 @@ msgstr "Er zijn momenteel geen cursussen. Maak je eerste cursus om te beginnen!"
 #: lms/lms/doctype/lms_batch/lms_batch.py:229
 #: lms/lms/doctype/lms_batch_enrollment/lms_batch_enrollment.py:136
 msgid "There are no seats available in this batch."
-msgstr "Er zijn geen zitplaatsen beschikbaar in deze batch."
+msgstr "Er zijn geen plaatsen meer beschikbaar in deze lesgroep."
 
 #: frontend/src/components/Layouts/EmptyStateLayout.vue:46
 #, python-brace-format
@@ -14392,7 +14464,7 @@ msgstr "Deze voorwaarden combineren rijen met zowel en als of. Dit scherm onders
 #. 'LMS Batch'
 #: lms/lms/doctype/lms_batch/lms_batch.json:182
 msgid "These customisations will work on the main batch page."
-msgstr "Deze aanpassingen werken op de hoofdpagina van de batch."
+msgstr "Deze aanpassingen werken op de hoofdpagina van de lesgroep."
 
 #: lms/lms/utils.py:1221 lms/lms/utils.py:1230
 #, python-brace-format
@@ -14490,16 +14562,16 @@ msgstr "Deze les is afgelopen"
 
 #: lms/lms/utils.py:3171
 msgid "This coupon has expired."
-msgstr "Deze coupon is verlopen."
+msgstr "Deze kortingscode is verlopen."
 
 #: lms/lms/utils.py:3174 lms/lms/utils.py:3593
 msgid "This coupon has reached its maximum usage limit."
-msgstr "Deze coupon heeft zijn maximale gebruikslimiet bereikt."
+msgstr "Deze kortingscode heeft zijn maximale gebruikslimiet bereikt."
 
 #: lms/lms/utils.py:3183
 #, python-brace-format
 msgid "This coupon is not applicable to this {0}."
-msgstr "Deze coupon is niet van toepassing op deze {0}."
+msgstr "Deze kortingscode is niet van toepassing op deze {0}."
 
 #: lms/lms/utils.py:3096
 msgid "This course does not exist."
@@ -14659,6 +14731,10 @@ msgstr "Dit leertraject bestaat uit {0} cursussen"
 msgid "This quiz"
 msgstr "Deze toets"
 
+#: frontend/src/components/Quiz.vue:1102
+msgid "This quiz couldn't load"
+msgstr "Deze toets kon niet worden geladen"
+
 #: frontend/src/components/Quiz.vue:149
 msgid "This quiz has no questions available yet."
 msgstr "Deze toets heeft nog geen beschikbare vragen."
@@ -14754,7 +14830,7 @@ msgstr "Dit voegt {0} leden toe aan {1}. Annuleer om de huidige lidmaatschappen 
 
 #: frontend/src/components/Settings/Coupons/CouponList.vue:52
 msgid "This will permanently delete the coupon and the code will no longer be valid."
-msgstr "Hierdoor wordt de coupon permanent verwijderd en is de code niet langer geldig."
+msgstr "Hierdoor wordt de kortingscode permanent verwijderd en is de code niet langer geldig."
 
 #: frontend/src/components/Settings/Raven/MassRemovalConfirmDialog.vue:92
 #, python-brace-format
@@ -14799,7 +14875,7 @@ msgstr "Tijdvoorkeur"
 
 #: frontend/src/components/VideoBlock.vue:149
 msgid "Time for a Quiz"
-msgstr "Tijd voor een quiz"
+msgstr "Tijd voor een toets"
 
 #: frontend/src/components/Dashboard/ExportAnalyticsDialog.vue:16
 #: lms/lms/analytics_report.py:39 lms/templates/analytics_report.html:14
@@ -14974,7 +15050,15 @@ msgstr "Einddatum"
 
 #: lms/lms/utils.py:3116
 msgid "To join this batch, please contact the Administrator."
-msgstr "Om aan deze batch deel te nemen, neem contact op met de beheerder."
+msgstr "Neem contact op met de beheerder om aan deze lesgroep deel te nemen."
+
+#: frontend/src/components/LessonHelp.vue:93
+msgid "To remove an embed like YouTube or Vimeo, put your cursor on the line below the embed, then drag your mouse cursor upwards to select the embed. Once the embed is selected press BackSpace."
+msgstr "Zet je cursor op de regel onder de ingesloten inhoud, bijvoorbeeld een YouTube-video. Sleep omhoog om de inhoud te selecteren en druk op Backspace."
+
+#: frontend/src/components/LessonHelp.vue:77
+msgid "To upload Image, Video, Audio or PDF from your system, click on the add icon and select upload from the menu. Then choose the file you want to add to the lesson and it gets added to your lesson."
+msgstr "Klik in de editor op het plusteken en kies Uploaden. Selecteer de afbeelding, video, audio of PDF die je aan de les wilt toevoegen."
 
 #: frontend/src/components/CourseReviews.vue:213
 msgid "Today"
@@ -15092,7 +15176,7 @@ msgstr "Schakel Verzenden naar Google Agenda in om lessen te plannen."
 
 #: frontend/src/pages/Courses/Courses.vue:385
 msgid "Turn what you know into lessons, quizzes and a certificate people can take at their own pace."
-msgstr "Zet je kennis om in lessen en quizzen die cursisten in hun eigen tempo kunnen volgen, met een certificaat als afsluiting."
+msgstr "Zet je kennis om in lessen en toetsen die cursisten in hun eigen tempo kunnen volgen, met een certificaat als afsluiting."
 
 #: frontend/src/components/Settings/Services/Services.vue:64
 msgid "Turns on Google API access for this site."
@@ -15842,6 +15926,10 @@ msgstr "Wekelijkse tijdvakken"
 msgid "Welcome to {0}!"
 msgstr "Welkom op de {0}!"
 
+#: frontend/src/components/LessonHelp.vue:61
+msgid "What are Instructor Notes?"
+msgstr "Wat zijn docentnotities?"
+
 #: frontend/src/utils/setupQuestions.js:38
 msgid "What are you using today to manage learning?"
 msgstr "Wat gebruik je momenteel om opleidingen te beheren?"
@@ -15914,6 +16002,10 @@ msgstr "Vensterfocus verloren"
 msgid "With this certification, you can now showcase your updated skills and share your achievement with your colleagues and on LinkedIn. To access your certificate, please click on the link provided below. Make sure you are logged in to the portal."
 msgstr "Met dit certificaat kun je je bijgewerkte vaardigheden laten zien en je prestatie delen met je collega's en op LinkedIn. Klik op de onderstaande link om je certificaat te bekijken. Zorg ervoor dat je bent ingelogd op het portaal."
 
+#: lms/templates/emails/mentor_request_status_update_email.html:4
+msgid "Withdrawn"
+msgstr "Ingetrokken"
+
 #. Option for the 'Open to' (Select) field in DocType 'User'
 #: lms/fixtures/custom_field.json:265
 msgid "Work"
@@ -15967,7 +16059,7 @@ msgstr "Schrijf een recensie"
 
 #: frontend/src/pages/Questions.vue:131
 msgid "Write a question once and reuse it in any quiz you build."
-msgstr "Schrijf een vraag één keer en gebruik die in meerdere quizzen."
+msgstr "Schrijf een vraag één keer en gebruik die in meerdere toetsen."
 
 msgid "Write the content as raw HTML/Jinja instead of the rich text editor."
 msgstr "Schrijf de inhoud rechtstreeks in HTML/Jinja in plaats van met de teksteditor."
@@ -15984,7 +16076,7 @@ msgstr "Schriftelijk antwoord"
 #: frontend/src/components/Quiz.vue:1251
 #, python-brace-format
 msgid "Wrong answers deduct {0} {1}."
-msgstr "Bij onjuiste antwoorden worden {0} {1} afgetrokken."
+msgstr "Puntenaftrek per fout antwoord: {0} {1}."
 
 #. Option for the 'Color' (Select) field in DocType 'LMS Course'
 #. Option for the 'Color' (Select) field in DocType 'LMS Lesson Note'
@@ -16442,6 +16534,10 @@ msgstr "Je hebt geen toestemming om deze inzending bij te werken."
 msgid "You do not have permission to view this course."
 msgstr "Je hebt geen toestemming om deze cursus te bekijken."
 
+#: frontend/src/components/Quiz.vue:1101
+msgid "You don't have access to this quiz"
+msgstr "Je hebt geen toegang tot deze toets"
+
 #: lms/templates/notifications.html:27
 msgid "You don't have any notifications."
 msgstr "Je hebt geen meldingen."
@@ -16693,7 +16789,7 @@ msgstr "Je wachtwoord is bijgewerkt"
 
 #: frontend/src/components/Quiz.vue:158
 msgid "Your past attempts didn't load. Try again to start the quiz."
-msgstr "Je eerdere pogingen konden niet worden geladen. Probeer opnieuw de quiz te starten."
+msgstr "Je eerdere pogingen konden niet worden geladen. Probeer opnieuw de toets te starten."
 
 msgid "Your payment is awaiting confirmation. Returning from the payment provider does not confirm payment."
 msgstr "Je betaling wacht op bevestiging. Terugkeren vanaf de betaalprovider betekent niet dat de betaling is geslaagd."
@@ -16764,6 +16860,14 @@ msgstr "Zoom-instellingen"
 #: frontend/src/components/Settings/ZoomSettings.vue:78
 msgid "Zoom account deleted successfully"
 msgstr "Zoom-account verwijderd"
+
+#: frontend/src/components/PdfBlock.vue:50
+msgid "Zoom in"
+msgstr "Inzoomen"
+
+#: frontend/src/components/PdfBlock.vue:32
+msgid "Zoom out"
+msgstr "Uitzoomen"
 
 #: frontend/src/components/CourseInstructors.vue:28
 #: frontend/src/components/CourseInstructors.vue:53
@@ -16983,12 +17087,12 @@ msgstr "live klassen"
 #: frontend/src/components/Quiz.vue:1253
 #: frontend/src/components/Quiz/QuestionEditor.vue:210
 msgid "mark"
-msgstr "markeer"
+msgstr "punt"
 
 #: frontend/src/components/Quiz.vue:1253
 #: frontend/src/components/Quiz/QuestionEditor.vue:210
 msgid "marks"
-msgstr "tekens"
+msgstr "punten"
 
 #: frontend/src/pages/Programs/Programs.vue:86
 #: frontend/src/pages/Programs/StudentPrograms.vue:38
@@ -17122,7 +17226,7 @@ msgstr "start moet een getal zijn"
 
 #: frontend/src/pages/Programs/ProgramEnrollment.vue:69
 msgid "students"
-msgstr "studenten"
+msgstr "cursisten"
 
 #. Option for the 'Event Type' (Select) field in DocType 'LMS Quiz Violation
 #. Log'
@@ -17213,6 +17317,11 @@ msgstr "waarschuwingen"
 msgid "you can"
 msgstr "je kunt"
 
+#: frontend/src/components/Quiz.vue:37
+#, python-brace-format
+msgid "{0} / {1} violations"
+msgstr "{0} van {1} overtredingen"
+
 #: frontend/src/pages/Assignments.vue:4
 #, python-brace-format
 msgid "{0} Assignments"
@@ -17236,7 +17345,7 @@ msgstr "{0} imports"
 #: frontend/src/pages/Quizzes.vue:19
 #, python-brace-format
 msgid "{0} Quizzes"
-msgstr "{0} Quizzen"
+msgstr "{0} toetsen"
 
 #: lms/lms/api.py:1928 lms/lms/api.py:1936
 #, python-brace-format
@@ -17262,6 +17371,11 @@ msgstr "{0} en {1}"
 #, python-brace-format
 msgid "{0} assignments deleted successfully"
 msgstr "{0} opdrachten verwijderd"
+
+#: frontend/src/components/Quiz.vue:772
+#, python-brace-format
+msgid "{0} attempted"
+msgstr "{0} beantwoord"
 
 #: frontend/src/pages/Batches/components/AdminBatchDashboard.vue:221
 #, python-brace-format
@@ -17341,7 +17455,7 @@ msgstr "{0} heeft nog geen beschikbaarheid ingesteld."
 #: lms/lms/doctype/lms_batch/lms_batch.py:379
 #, python-brace-format
 msgid "{0} has published a new batch {1}"
-msgstr "{0} heeft een nieuwe batch gepubliceerd {1}"
+msgstr "{0} heeft de nieuwe lesgroep {1} gepubliceerd"
 
 #: lms/lms/doctype/lms_course/lms_course.py:312
 #, python-brace-format
@@ -17397,7 +17511,7 @@ msgstr "{0} is al een mentor voor cursus {1}"
 #: lms/lms/doctype/lms_certificate/lms_certificate.py:144
 #, python-brace-format
 msgid "{0} is already certified for the batch {1}"
-msgstr "{0} is al gecertificeerd voor de batch {1}"
+msgstr "{0} is al gecertificeerd voor de lesgroep {1}"
 
 #: lms/lms/doctype/lms_certificate/lms_certificate.py:125
 #, python-brace-format
@@ -17740,6 +17854,11 @@ msgstr "{0} tot {1}"
 msgid "{0} total · none due yet"
 msgstr "{0} in totaal · nog niets te doen"
 
+#: frontend/src/components/Quiz.vue:782
+#, python-brace-format
+msgid "{0} unattempted"
+msgstr "{0} onbeantwoord"
+
 #: frontend/src/components/Modals/EvaluationModal.vue:207
 #, python-brace-format
 msgid "{0} until {1} on {2}"
@@ -17838,6 +17957,11 @@ msgstr "{0}, {1} en anderen"
 #, python-brace-format
 msgid "{0}, {1} and {2}"
 msgstr "{0}, {1} en {2}"
+
+#: frontend/src/components/Quiz.vue:1623
+#, python-brace-format
+msgid "{0}. Remaining: {1}"
+msgstr "{0}. Resterend: {1}"
 
 #: lms/lms/doctype/lms_enrollment/lms_enrollment.py:181
 #, python-brace-format
