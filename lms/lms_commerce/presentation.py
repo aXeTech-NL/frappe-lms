@@ -108,8 +108,14 @@ def _price_label(offering):
 
 
 def settings_flags() -> dict:
+	enabled = bool(frappe.db.get_single_value("Commerce Settings", "enabled"))
 	return {
-		"commerce_enabled": bool(frappe.db.get_single_value("Commerce Settings", "enabled")),
+		"has_subscription_offers": bool(
+			enabled
+			and frappe.db.get_single_value("Commerce Settings", "subscription_checkout_enabled")
+			and frappe.db.exists("Commerce Tier", {"enabled": 1, "sell_subscription": 1, "coming_soon": 0})
+		),
+		"commerce_enabled": enabled,
 		"can_manage_commerce": frappe.session.user != "Guest"
 		and bool(frappe.has_permission("Commerce Settings", "read")),
 	}

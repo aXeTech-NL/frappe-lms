@@ -100,7 +100,7 @@ vi.mock('frappe-ui', () => ({
 			onChange(event: Event) {
 				this.$emit(
 					'update:modelValue',
-					(event.target as HTMLInputElement).checked
+					(event.target as HTMLInputElement).checked,
 				)
 			},
 		},
@@ -144,6 +144,11 @@ vi.mock('@/utils/composables', async () => {
 	const { computed } = await import('vue')
 	return { useScreenSize: () => ({ isMobile: computed(() => mobile.value) }) }
 })
+vi.mock('@/stores/settings', () => ({
+	useSettings: () => ({
+		settings: { data: { has_subscription_offers: false } },
+	}),
+}))
 vi.mock('@/stores/session', () => ({ sessionStore: () => ({ brand: {} }) }))
 vi.mock('@/utils', () => ({ canCreateCourse: () => true }))
 // `replace` as well as `push`: the page forwards the legacy ?newCourse=1 deep
@@ -316,7 +321,7 @@ describe('Courses list filters', () => {
 		window.history.replaceState(
 			{ lmsFormEntry: true, position: 3 },
 			'',
-			'/lms/courses?title=vue'
+			'/lms/courses?title=vue',
 		)
 		await mountCourses({ data: { ...MODERATOR } })
 
@@ -332,7 +337,7 @@ describe('Courses list filters', () => {
 		window.history.replaceState(
 			{},
 			'',
-			'/lms/courses?title=zzzz&certification=true'
+			'/lms/courses?title=zzzz&certification=true',
 		)
 		const wrapper = await mountCourses({ data: { ...MODERATOR } })
 		const clear = wrapper.find('[data-testid="clear-filters"]')
@@ -355,7 +360,7 @@ describe('Courses list filters', () => {
 
 		expect(requests.current[0].filters).not.toHaveProperty('certification')
 		expect(
-			wrapper.find('[data-testid="toggle-checkbox"]').attributes('checked')
+			wrapper.find('[data-testid="toggle-checkbox"]').attributes('checked'),
 		).toBeUndefined()
 	})
 })

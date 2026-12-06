@@ -128,6 +128,47 @@ describe('tier choices in the native LMS', () => {
 		).toHaveBeenCalledExactlyOnceWith({})
 		expect(mocks.resources.get_my_access.submit).not.toHaveBeenCalled()
 	})
+	it('shows yearly prepayment savings and asks for fresh consent when the period changes', async () => {
+		const data = mocks.resources.get_tier_options.data
+		data.subscription_checkout_available = true
+		data.tiers[1].prices = {
+			monthly: '20.00',
+			annual: '204.00',
+			saving: '36.00',
+		}
+		mocks.route.query.welcome = '1'
+		mocks.resources.start = resource(null)
+		mocks.resources.quote = resource(null)
+		mocks.resources.quote.submit.mockImplementation(
+			async ({ tier, period }: any) => ({
+				tier,
+				period,
+				amount: data.tiers[1].prices[period],
+				next_date: '2027-01-01',
+				terms_url: '/terms/v1',
+				consent_text: 'SEPA',
+				quote_token: period,
+			}),
+		)
+		const wrapper = mount(TierSelection, { global: globals() })
+		expect(wrapper.text()).toContain('Nu overslaan')
+		await wrapper
+			.findAll('button')
+			.find((b) => b.text() === 'Select Max')!
+			.trigger('click')
+		await flushPromises()
+		for (const box of wrapper.findAll('input[type="checkbox"]'))
+			await box.setValue(true)
+		await wrapper.find('input[value="annual"]').setValue(true)
+		await flushPromises()
+		expect(wrapper.text()).toContain('Je betaalt nu € 204.00')
+		expect(wrapper.text()).toContain('bespaar je € 36.00')
+		const pay = wrapper
+			.findAll('button')
+			.find((b) => b.text().includes('afsluiten en betalen'))!
+		expect(pay.attributes('disabled')).toBeDefined()
+		expect(mocks.resources.start.submit).not.toHaveBeenCalled()
+	})
 	it('checks course requirements from the server, not URL claims', async () => {
 		mocks.route.query = {
 			course: 'safety',

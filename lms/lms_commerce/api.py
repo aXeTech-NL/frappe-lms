@@ -64,6 +64,24 @@ def get_tier_options(course: str | None = None) -> dict:
 	required = next(
 		(tier for tier in tiers if result["course"] and tier.name == result["course"]["required_tier"]), None
 	)
+	from lms.lms_commerce.services.subscription_pricing import prices
+	from lms.lms_commerce.services.subscriptions import own_agreement
+
+	if frappe.db.get_single_value("Commerce Settings", "subscription_checkout_enabled"):
+		plans = {
+			row.name: prices(row.price, row.annual_discount)
+			for row in frappe.get_all(
+				"Commerce Tier",
+				filters={"enabled": 1, "sell_subscription": 1, "coming_soon": 0},
+				fields=["name", "price", "annual_discount"],
+			)
+		}
+		for tier in tiers:
+			tier["prices"] = plans.get(tier.name)
+		result["subscription_checkout_available"] = bool(plans)
+	agreement = own_agreement(user)
+	if agreement:
+		result["agreement"] = agreement
 	for tier in tiers:
 		tier["current"] = tier.rank == identity.max_tier_rank
 		tier["included_in_current_access"] = bool(

@@ -1,0 +1,14 @@
+{
+ "doctype":"DocType", "name":"Commerce Subscription Payment", "module":"LMS Commerce", "engine":"InnoDB", "autoname":"field:receipt_key",
+ "field_order":["receipt_key","agreement","payment_id","reversed","starts_on","ends_on","entitlement"],
+ "fields":[
+ {"fieldname":"receipt_key","fieldtype":"Data","label":"Receipt Key","unique":1,"reqd":1},
+ {"fieldname":"agreement","fieldtype":"Link","options":"Commerce Subscription","label":"Agreement","reqd":1},
+ {"fieldname":"payment_id","fieldtype":"Data","label":"Provider Payment","reqd":1},
+ {"fieldname":"reversed","fieldtype":"Check","label":"Fully Reversed"},
+ {"fieldname":"starts_on","fieldtype":"Datetime","label":"Period Start"},
+ {"fieldname":"ends_on","fieldtype":"Datetime","label":"Period End"},
+ {"fieldname":"entitlement","fieldtype":"Link","options":"Commerce Entitlement","label":"Entitlement"}
+ ],
+ "permissions":[{"role":"System Manager","read":1,"report":1},{"role":"Commerce Manager","read":1}]
+}

@@ -1,6 +1,7 @@
 <template>
 	<div>
 		<div class="mt-10 space-y-10">
+			<SubscriptionEntry />
 			<UpcomingEvaluations :forHome="true" />
 			<div v-if="myLiveClasses.data?.length">
 				<h2 class="font-semibold text-md mb-3 text-ink-gray-9">
@@ -96,6 +97,7 @@
 <script setup lang="ts">
 import { inject } from 'vue'
 import { createResource } from 'frappe-ui'
+import SubscriptionEntry from '@/commerce/SubscriptionEntry.vue'
 import CourseCard from '@/components/CourseCard.vue'
 import BatchCard from '@/pages/Batches/components/BatchCard.vue'
 import UpcomingEvaluations from '@/components/UpcomingEvaluations.vue'

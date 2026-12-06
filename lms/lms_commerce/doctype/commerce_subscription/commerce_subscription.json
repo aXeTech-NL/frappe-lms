@@ -1,0 +1,27 @@
+{
+ "doctype":"DocType", "name":"Commerce Subscription", "module":"LMS Commerce", "engine":"InnoDB", "autoname":"hash", "track_changes":1,
+ "field_order":["member","active_member","tier","period","amount","terms_url","consent_text","agreed_on","quote_token","gateway","fingerprint","status","first_payment","customer_id","mandate_id","valid_mandate","subscription_id","checkout_url","renew_from","activation_started"],
+ "fields":[
+ {"fieldname":"member","fieldtype":"Link","options":"User","label":"Member","reqd":1},
+ {"fieldname":"active_member","fieldtype":"Data","label":"Open Agreement Key","unique":1},
+ {"fieldname":"tier","fieldtype":"Link","options":"Commerce Tier","label":"Tier","reqd":1},
+ {"fieldname":"period","fieldtype":"Select","options":"monthly\nannual","label":"Billing Period","reqd":1},
+ {"fieldname":"amount","fieldtype":"Currency","precision":"2","label":"Period Total (EUR)","reqd":1},
+ {"fieldname":"terms_url","fieldtype":"Small Text","label":"Terms Accepted"},
+ {"fieldname":"consent_text","fieldtype":"Small Text","label":"Mandate Consent Accepted"},
+ {"fieldname":"agreed_on","fieldtype":"Datetime","label":"Accepted At"},
+ {"fieldname":"quote_token","fieldtype":"Data","label":"Quote Version"},
+ {"fieldname":"gateway","fieldtype":"Link","options":"Payment Gateway","label":"Gateway"},
+ {"fieldname":"fingerprint","fieldtype":"Data","label":"Test Account Fingerprint"},
+ {"fieldname":"status","fieldtype":"Select","options":"Pending\nPaid\nActive\nStopped\nFailed\nReversed","label":"Status","reqd":1},
+ {"fieldname":"first_payment","fieldtype":"Data","label":"First Payment"},
+ {"fieldname":"customer_id","fieldtype":"Data","label":"Provider Customer"},
+ {"fieldname":"mandate_id","fieldtype":"Data","label":"First Payment Mandate"},
+ {"fieldname":"valid_mandate","fieldtype":"Data","label":"Confirmed Mandate"},
+ {"fieldname":"subscription_id","fieldtype":"Data","label":"Provider Subscription"},
+ {"fieldname":"checkout_url","fieldtype":"Small Text","label":"First Payment URL"},
+ {"fieldname":"renew_from","fieldtype":"Date","label":"First Renewal Date"},
+ {"fieldname":"activation_started","fieldtype":"Datetime","label":"First Activation Attempt"}
+ ],
+ "permissions":[{"role":"System Manager","read":1,"report":1},{"role":"Commerce Manager","read":1}]
+}

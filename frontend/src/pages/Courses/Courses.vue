@@ -27,6 +27,7 @@
 		</template>
 
 		<template #actions>
+			<SubscriptionEntry />
 			<div v-if="canCreateCourse()" class="flex items-center gap-2">
 				<Dropdown
 					align="end"
@@ -107,6 +108,7 @@ import EmptyStateActions from '@/components/EmptyStateActions.vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { sessionStore } from '@/stores/session'
 import { canCreateCourse } from '@/utils'
+import SubscriptionEntry from '@/commerce/SubscriptionEntry.vue'
 import CourseCard from '@/components/CourseCard.vue'
 import { useRouter } from 'vue-router'
 import { openFormRoute } from '@/composables/useFormRoute'
