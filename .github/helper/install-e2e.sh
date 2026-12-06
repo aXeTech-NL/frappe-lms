@@ -4,12 +4,12 @@
 # (frontend toolchain included), real asset build, site served by pilot's
 # web on :8000. Fresh provision every run; nothing is cached.
 #
-# Expects from the caller: FRAPPE_BRANCH, SITE. PAYMENTS_BRANCH defaults to develop.
+# Expects from the caller: FRAPPE_BRANCH, SITE.
 
 set -eo pipefail
 
 FRAPPE_BRANCH="${FRAPPE_BRANCH:-develop}"
-PAYMENTS_BRANCH="${PAYMENTS_BRANCH:-develop}"
+source "$GITHUB_WORKSPACE/.github/helper/helder-payments.env"
 SITE="${SITE:-lms.test}"
 BENCH_NAME="frappe-bench"
 BENCH_PATH="$HOME/pilot/benches/$BENCH_NAME"
@@ -46,8 +46,7 @@ printf '[client]\nskip-ssl\n' > ~/.my.cnf
 mariadb --host "$DB_HOST" --port "$DB_PORT" -u root -p"$DB_ROOT_PASSWORD" -e "SET GLOBAL character_set_server = 'utf8mb4'"
 mariadb --host "$DB_HOST" --port "$DB_PORT" -u root -p"$DB_ROOT_PASSWORD" -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
 
-# shellcheck disable=SC2086
-pilot get-app https://github.com/frappe/payments --branch "$PAYMENTS_BRANCH" --skip-assets
+pilot get-app "$PAYMENTS_URL" --branch "$PAYMENTS_BRANCH" --commit "$PAYMENTS_SHA" --skip-assets
 # shellcheck disable=SC2086
 pilot get-app "${GITHUB_WORKSPACE}" --branch "${GITHUB_SHA}" --skip-assets
 # shellcheck disable=SC2086

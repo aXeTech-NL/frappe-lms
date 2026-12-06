@@ -110,7 +110,6 @@ jobs:
         shell: bash
         env:
           FRAPPE_BRANCH: version-16
-          PAYMENTS_BRANCH: version-16
           SITE: lms.test
           DB_ROOT_PASSWORD: "123"
         run: bash ${GITHUB_WORKSPACE}/.github/helper/install-e2e.sh

@@ -134,6 +134,11 @@ READ_ONLY_ENDPOINTS = (
 	"lms.lms.utils.get_related_courses",
 	"lms.lms.utils.get_reviews",
 	"lms.lms.utils.get_roles",
+	# Commerce presentation reads: none create an order, change a grant or refresh a payment.
+	"lms.lms_commerce.api.get_my_access",
+	"lms.lms_commerce.api.get_tier_options",
+	"lms.lms_commerce.services.checkout.get_quote",
+	"lms.lms_commerce.services.checkout.get_order",
 	"lms.raven_provider.get_raven_setup",
 )
 
@@ -149,6 +154,8 @@ KNOWN_MUTATING = (
 	"lms.lms.doctype.lms_batch.lms_batch.create_live_class",
 	"lms.lms.doctype.lms_quiz.lms_quiz.submit_quiz",
 	"lms.lms.user.sign_up",
+	"lms.lms_commerce.services.entitlements.grant_manual_entitlement",
+	"lms.lms_commerce.services.entitlements.revoke_manual_entitlement",
 )
 
 # A read-only endpoint, so a check that refused GET for everything would go red here.

@@ -4,7 +4,7 @@
 		:title="__('Your next step starts here.')"
 		:description="
 			__(
-				'Review your course and complete payment. You can then continue learning here.',
+				'Review your course and complete payment. You can then continue learning here.'
 			)
 		"
 		:breadcrumb-route="{ name: 'CommerceCheckout', params: { offering } }"
@@ -23,7 +23,7 @@
 			<p role="alert" class="commerce-checkout__error">
 				{{
 					__(
-						'Checkout is unavailable. Please return to the course or contact the administrator.',
+						'Checkout is unavailable. Please return to the course or contact the administrator.'
 					)
 				}}
 			</p>
@@ -34,7 +34,7 @@
 			<p class="commerce-checkout__muted">
 				{{
 					__(
-						'One-time course access. This does not start a subscription or automatic debit.',
+						'One-time course access. This does not start a subscription or automatic debit.'
 					)
 				}}
 			</p>
@@ -50,7 +50,7 @@
 				<p>
 					{{
 						__(
-							'You already have an open checkout for this course. Continue that checkout to avoid paying twice.',
+							'You already have an open checkout for this course. Continue that checkout to avoid paying twice.'
 						)
 					}}
 				</p>
@@ -96,7 +96,7 @@
 			<p v-if="error" role="alert" class="commerce-checkout__error">
 				{{
 					__(
-						'Payment could not be opened. Refresh this page to recover your existing checkout; do not start a separate payment.',
+						'Payment could not be opened. Refresh this page to recover your existing checkout; do not start a separate payment.'
 					)
 				}}
 			</p>

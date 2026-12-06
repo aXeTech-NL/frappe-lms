@@ -105,7 +105,6 @@ jobs:
         shell: bash
         env:
           FRAPPE_BRANCH: version-16
-          PAYMENTS_BRANCH: version-16
           SITE: frappe.local
         run: bash ${GITHUB_WORKSPACE}/.github/helper/install.sh
 

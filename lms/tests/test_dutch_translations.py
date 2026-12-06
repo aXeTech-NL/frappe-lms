@@ -31,8 +31,11 @@ class TestDutchTranslations(unittest.TestCase):
 		# as printf directives. Their interpolation uses only numbered braces.
 		for key in (
 			"You got {0}% correct answers with a score of {1} out of {2}",
-			"{0}% completed", "{0}% done", "{0}% of enrolled",
-			"{0}% of finishers", "{0}% of students",
+			"{0}% completed",
+			"{0}% done",
+			"{0}% of enrolled",
+			"{0}% of finishers",
+			"{0}% of students",
 		):
 			cls.catalog[key].flags.discard("python-format")
 			assert cls.catalog[key].string.count("%") == key.count("%")

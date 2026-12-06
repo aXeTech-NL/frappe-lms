@@ -43,7 +43,11 @@
 					<CertificationLinks :courseName="course.data.name" class="w-full" />
 				</div>
 				<Button
-					v-else-if="!commerceDenied(course.data?.commerce) && course.data?.paid_course && !isAdmin"
+					v-else-if="
+						!commerceDenied(course.data?.commerce) &&
+						course.data?.paid_course &&
+						!isAdmin
+					"
 					variant="solid"
 					size="md"
 					class="w-full mb-8 text-p-base-medium"
@@ -63,7 +67,11 @@
 					</span>
 				</Button>
 				<Alert
-					v-else-if="!commerceDenied(course.data?.commerce) && course.data?.disable_self_learning && !isAdmin"
+					v-else-if="
+						!commerceDenied(course.data?.commerce) &&
+						course.data?.disable_self_learning &&
+						!isAdmin
+					"
 					class="mb-4"
 					:icon="false"
 					:description="
@@ -229,7 +237,8 @@ const is_instructor = (): boolean =>
 	isInstructorOf(props.course.data?.instructors, user.data?.username)
 
 const priceLabel = computed<string>(() => {
-	if (props.course.data?.commerce?.handled) return props.course.data.commerce.price_label || ''
+	if (props.course.data?.commerce?.handled)
+		return props.course.data.commerce.price_label || ''
 	if (props.course.data?.paid_course) return props.course.data?.price || ''
 	return __('Free')
 })

@@ -385,7 +385,10 @@ const controlProps = (field) =>
 		: {
 				type: field.type,
 				rows: field.rows,
-				options: field.type === 'select' ? translatedOptions(field.options) : field.options,
+				options:
+					field.type === 'select'
+						? translatedOptions(field.options)
+						: field.options,
 				min: field.min,
 		  }
 

@@ -72,8 +72,7 @@ jobs:
       PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
     steps:
-      # Full history: the ladder checks out the v2.0.0 tag and the PR head out of
-      # this same clone, so a shallow fetch has nothing to walk back to.
+      # Fetch the PR head as well as the synthetic merge commit.
       - name: Clone
         uses: actions/checkout@v6
         with:
@@ -125,7 +124,8 @@ jobs:
           # local ref before get-app clones the workspace; fetching an unadvertised
           # raw SHA from a local Git remote is rejected by upload-pack.
           git -C "$GITHUB_WORKSPACE" update-ref refs/heads/ci-pr-head "$PR_HEAD_SHA"
-          bench get-app --skip-assets --branch v2.0.0 lms "${GITHUB_WORKSPACE}"
+          # Historical tags belong to upstream, not necessarily to the Helder fork.
+          bench get-app --skip-assets --branch v2.0.0 lms https://github.com/frappe/lms.git
 
           # bench init clones frappe and payments with their remote named upstream.
           # Keep LMS upstream pointed at the canonical repository for stable rungs,
@@ -186,7 +186,7 @@ jobs:
 
             git -C apps/frappe fetch --depth 1 upstream "$frappe_ref"
             git -C apps/frappe checkout -q -f FETCH_HEAD
-            git -C apps/payments fetch --depth 1 upstream "$payments_ref"
+            git -C apps/payments fetch --depth 1 "${6:-upstream}" "$payments_ref"
             git -C apps/payments checkout -q -f FETCH_HEAD
             git -C apps/lms checkout -q -f "$lms_ref"
 
@@ -259,8 +259,9 @@ jobs:
 
           # main and main-hotfix are lms's v15 line under its old name. An
           # unrecognised base is treated as develop rather than failing the job.
-          base="${GITHUB_BASE_REF:-develop}"
+          base="${GITHUB_BASE_REF:-${GITHUB_REF_NAME:-develop}}"
           case "$base" in
+            feature/internal-commerce|chore/sync-upstream-*-internal-commerce) base_version=16 ;;
             main|main-hotfix) base_version=15 ;;
             version-[0-9]*)
               base_version="${base#version-}"
@@ -300,10 +301,11 @@ jobs:
 
           # The PR's own code, with frappe and payments on the line it targets.
           frappe_ref="$(pick_branch apps/frappe "$base_version")"
-          payments_ref="$(pick_branch apps/payments "$base_version")"
           python_bin="$(python_for "$base_version")"
 
-          hop "head" "$frappe_ref" "$payments_ref" "pr/head" "$python_bin"
+          # Older rungs need upstream v15 Payments. The Helder head needs its checkout API.
+          source "$GITHUB_WORKSPACE/.github/helper/helder-payments.env"
+          hop "head" "$frappe_ref" "$PAYMENTS_SHA" "pr/head" "$python_bin" "$PAYMENTS_URL"
 
       - name: Show bench logs
         if: ${{ always() }}
