@@ -7,7 +7,7 @@
 		:total-count="courseCount"
 		:has-next-page="courses.hasNextPage"
 		v-model:page-length="pageLength"
-		empty-name="Courses"
+		:empty-name="__('Courses')"
 		empty-icon="lucide-book-open"
 		:empty-title="emptyState?.title"
 		:empty-description="emptyState?.description"
@@ -68,6 +68,7 @@
 				v-model="currentCategory"
 				:options="categories.data.filter((c) => c.value)"
 				:placeholder="__('Category')"
+				:ariaLabel="__('Category')"
 				@update:modelValue="updateCourses()"
 			/>
 			<ToggleFilter
@@ -80,11 +81,10 @@
 		</template>
 
 		<template #card="{ row }">
-			<router-link
+			<CourseCard
+				:course="row"
 				:to="{ name: 'CourseDetail', params: { courseName: row.name } }"
-			>
-				<CourseCard :course="row" />
-			</router-link>
+			/>
 		</template>
 	</ListPage>
 

@@ -1,10 +1,7 @@
-import { useTimeAgo } from '@vueuse/core'
 import dayjs, { serverTime } from '@/utils/dayjs'
 
 export function timeAgo(date) {
-	const value = serverTime(date)
-	if (dayjs.locale() === 'nl') return value.fromNow()
-	return useTimeAgo(value.toDate()).value
+	return serverTime(date).fromNow()
 }
 
 export function formatTime(timeString) {

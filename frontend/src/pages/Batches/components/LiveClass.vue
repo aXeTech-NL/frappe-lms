@@ -114,7 +114,7 @@
 					<Tooltip
 						v-else-if="hasClassEnded(cls)"
 						:text="__('This class has ended')"
-						side="right"
+						:side="inlineEndSide()"
 					>
 						<div class="flex items-center gap-x-2 text-ink-amber-5 w-fit">
 							<span class="lucide-info w-4 h-4" />
@@ -138,7 +138,7 @@
 			<Button
 				v-if="canCreateClass()"
 				data-testid="live-class-add"
-				variant="solid"
+				variant="subtle"
 				:label="__('Schedule a Class')"
 				@click="openLiveClassForm"
 			>
@@ -148,7 +148,7 @@
 			</Button>
 			<Button
 				v-else-if="needsProvider"
-				variant="solid"
+				variant="subtle"
 				:label="__('Open Settings')"
 				@click="openSettings"
 			/>
@@ -174,6 +174,7 @@ import {
 	Tooltip,
 	toast,
 } from 'frappe-ui'
+import { inlineEndSide } from '@/utils/textDirection'
 import { computed, inject, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { formatTime } from '@/utils/'
@@ -236,6 +237,7 @@ const isRetrying = (cls) =>
 	retryInvites.loading && retryInvites.params?.live_class === cls.name
 
 const retryClassInvites = (cls) => {
+	if (retryInvites.loading) return
 	retryInvites.submit(
 		{ live_class: cls.name },
 		{
@@ -340,7 +342,7 @@ const canAccessClass = (cls) => {
 }
 
 const getClassStart = (cls) => {
-	return new Date(`${cls.date}T${cls.time}`)
+	return dayjs(`${cls.date}T${cls.time}`).toDate()
 }
 
 const getClassEnd = (cls) => {

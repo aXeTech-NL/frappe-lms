@@ -9,7 +9,7 @@
 		:loading="quizzes.list.loading"
 		:has-next-page="quizzes.hasNextPage"
 		v-model:search="search"
-		empty-name="Quizzes"
+		:empty-name="__('Quizzes')"
 		empty-icon="lucide-circle-help"
 		:empty-title="emptyState?.title"
 		:empty-description="emptyState?.description"
@@ -53,7 +53,7 @@
 				:modelValue="Boolean(value)"
 				:disabled="true"
 			/>
-			<div v-else-if="column.key == 'modified'" class="text-sm text-ink-gray-5">
+			<div v-else-if="column.key == 'modified'" class="text-sm text-ink-gray-6">
 				{{ value }}
 			</div>
 			<div v-else class="truncate">{{ value }}</div>

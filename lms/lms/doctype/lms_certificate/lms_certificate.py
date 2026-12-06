@@ -15,7 +15,13 @@ from lms.lms.utils import get_evaluator
 
 class LMSCertificate(Document):
 	def validate(self):
-		self.validate_criteria()
+		# Eligibility is checked when a certificate is issued or re-homed, not on
+		# every edit: changing the expiry of an issued certificate must not fail
+		# because the member's progress or enrolment has changed since.
+		if self.is_new() or any(
+			self.has_value_changed(field) for field in ("member", "course", "batch_name")
+		):
+			self.validate_criteria()
 		self.validate_duplicate_certificate()
 
 	def autoname(self):
@@ -122,13 +128,16 @@ class LMSCertificate(Document):
 				)
 
 	def validate_batch_duplicates(self):
-		if self.batch_name:
+		# A course certificate is one per batch of that course, which the course
+		# check covers; this one is for the certificate of the batch as a whole.
+		if self.batch_name and not self.course:
 			batch_duplicates = frappe.get_all(
 				"LMS Certificate",
 				filters={
 					"member": self.member,
 					"name": ["!=", self.name],
 					"batch_name": self.batch_name,
+					"course": ["is", "not set"],
 				},
 				fields=["name", "batch_name", "batch_title"],
 			)
@@ -186,7 +195,7 @@ def is_certified(course, *, for_update=False):
 	return certificate.name if certificate else None
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_certificate(course: str):
 	# Serialize requests for the same course before checking for an existing certificate.
 	frappe.db.get_value("LMS Course", course, "name", for_update=True)
@@ -204,12 +213,25 @@ def create_certificate(course: str):
 				"doctype": "LMS Certificate",
 				"member": frappe.session.user,
 				"course": course,
+				"batch_name": get_enrollment_batch(course, frappe.session.user),
 				"issue_date": nowdate(),
 				"template": default_certificate_template,
 			}
 		)
 		certificate.save(ignore_permissions=True)
 		return certificate
+
+
+def get_enrollment_batch(course: str, member: str) -> str | None:
+	"""The batch a member took the course through, which a certificate for it names.
+	None once they were removed from it: that keeps the course enrollment, which
+	still names the batch, and a certificate naming it would be refused."""
+	batch = frappe.db.get_value(
+		"LMS Enrollment", {"course": course, "member": member}, "enrollment_from_batch"
+	)
+	if batch and frappe.db.exists("LMS Batch Enrollment", {"batch": batch, "member": member}):
+		return batch
+	return None
 
 
 def get_default_certificate_template():

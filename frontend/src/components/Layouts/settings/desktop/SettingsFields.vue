@@ -281,6 +281,7 @@
 								v-else-if="field.type == 'select'"
 								:model-value="displayValue(field)"
 								:options="translatedOptions(field.options)"
+								:placeholder="__('Select option')"
 								:disabled="field.disabled"
 								:aria-label="__(field.label)"
 								class="w-48"

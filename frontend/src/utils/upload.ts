@@ -33,10 +33,10 @@ interface UploadedFile {
 }
 
 // An iframe cannot clip its own corners in every browser, so it sits in a
-// wrapper drawn like the assessment cards.
+// rounded wrapper.
 const embedCard = (child: HTMLElement): HTMLDivElement => {
 	const card = document.createElement('div')
-	card.className = 'overflow-hidden rounded-7 border border-outline-gray-2'
+	card.className = 'overflow-hidden rounded-7'
 	card.append(child)
 	return card
 }
@@ -115,6 +115,7 @@ export class Upload {
 	renderFile(file: UploadedFile): void {
 		this.wrapper.className = 'not-prose my-5'
 		if (this.isVideo(file.file_type)) {
+			this.wrapper.normalize = () => undefined
 			const app = createApp(VideoBlock, {
 				file: file.file_url,
 				readOnly: this.readOnly,
@@ -128,6 +129,7 @@ export class Upload {
 			app.use(translationPlugin)
 			app.config.globalProperties.$dialog = createDialog
 			app.mount(this.wrapper)
+			this.app = app
 			return
 		} else if (this.isAudio(file.file_type)) {
 			const app = createApp(AudioBlock, {
@@ -145,12 +147,16 @@ export class Upload {
 			// pdf.js worker + render tasks down. Everywhere else keeps the native
 			// plugin. See utils/pdfViewer.
 			if (!usesWebkitPdfViewer()) {
-				const frame = embedFrame(file.file_url, {
-					width: '100%',
-					height: '700px',
-					class: 'block',
-					type: 'application/pdf',
-				})
+				const frame = embedFrame(
+					file.file_url,
+					{
+						width: '100%',
+						height: '700px',
+						class: 'block',
+						type: 'application/pdf',
+					},
+					__('PDF document')
+				)
 				this.wrapper.replaceChildren(...(frame ? [embedCard(frame)] : []))
 				return
 			}
@@ -166,8 +172,7 @@ export class Upload {
 			if (src) {
 				const img = document.createElement('img')
 				img.setAttribute('src', src)
-				img.className =
-					'block w-full rounded-7 overflow-hidden border border-outline-gray-2'
+				img.className = 'block w-full rounded-7 overflow-hidden'
 				img.setAttribute('width', '100%')
 				this.wrapper.replaceChildren(img)
 			}

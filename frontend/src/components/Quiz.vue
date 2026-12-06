@@ -33,9 +33,11 @@
 					<template #prefix>
 						<span class="lucide-camera size-3" aria-hidden="true" />
 					</template>
-					{{ violationCount }} / {{ quiz.data.max_violations }}
 					{{
-						quiz.data.max_violations == 1 ? __('violation') : __('violations')
+						__('{0} / {1} violations').format(
+							violationCount,
+							quiz.data.max_violations
+						)
 					}}
 				</Badge>
 				<!-- After a submit the result says it beside Try again. -->
@@ -128,9 +130,9 @@
 						<li
 							v-for="(tip, index) in introTips"
 							:key="index"
-							class="flex gap-x-2 text-p-base text-ink-gray-7"
+							class="flex items-baseline gap-x-2 text-p-base text-ink-gray-7"
 						>
-							<span class="shrink-0 font-mono text-ink-gray-4">
+							<span class="shrink-0 tabular-nums text-ink-gray-4">
 								{{ index + 1 }}
 							</span>
 							<span>{{ tip }}</span>
@@ -138,19 +140,11 @@
 					</ol>
 				</div>
 
-				<div v-if="!scheduleBlocked || inVideo" class="space-y-3.5 p-3.5">
-					<template v-if="scheduleBlocked">
-						<Button @click="props.backToVideo()">{{
-							__('Resume Video')
-						}}</Button>
-					</template>
-					<template v-else-if="!questions.length">
+				<div v-if="!scheduleBlocked" class="space-y-3.5 p-3.5">
+					<template v-if="!questions.length">
 						<p class="text-p-base text-ink-gray-6">
 							{{ __('This quiz has no questions available yet.') }}
 						</p>
-						<Button v-if="inVideo" @click="props.backToVideo()">{{
-							__('Resume Video')
-						}}</Button>
 					</template>
 					<template v-else-if="attemptsUnknown">
 						<p class="text-p-base text-ink-gray-6">
@@ -161,9 +155,6 @@
 							}}
 						</p>
 						<div class="flex items-center gap-2">
-							<Button v-if="inVideo" @click="props.backToVideo()">
-								{{ __('Resume Video') }}
-							</Button>
 							<Button :loading="attempts.loading" @click="attempts.reload()">
 								{{ __('Try again') }}
 							</Button>
@@ -180,9 +171,6 @@
 								)
 							}}
 						</FeedbackBanner>
-						<Button v-if="inVideo" @click="props.backToVideo()">{{
-							__('Resume Video')
-						}}</Button>
 					</template>
 					<div
 						v-if="
@@ -280,9 +268,6 @@
 							</template>
 						</span>
 						<div class="flex items-center gap-2">
-							<Button v-if="inVideo" @click="props.backToVideo()">{{
-								__('Resume Video')
-							}}</Button>
 							<Button
 								variant="solid"
 								:disabled="!!quiz.data.enable_proctoring && !cameraReady"
@@ -330,8 +315,11 @@
 								/>
 							</div>
 							<span class="shrink-0 text-sm text-ink-gray-6">
-								{{ question.marks }}
-								{{ question.marks == 1 ? __('Mark') : __('Marks') }}
+								{{
+									question.marks == 1
+										? __('1 mark')
+										: __('{0} marks').format(question.marks)
+								}}
 							</span>
 						</div>
 
@@ -460,7 +448,7 @@
 									@change="(val) => (possibleAnswer = val)"
 									:editable="true"
 									:fixedMenu="true"
-									editorClass="prose-sm max-w-none border-b border-x border-outline-elevation-2 bg-surface-gray-2 rounded-b-5 py-1 px-2 min-h-[7rem]"
+									minHeight="7rem"
 									:ariaLabelledby="questionTextId"
 								/>
 							</div>
@@ -496,6 +484,7 @@
 											questionDetails.data.type != 'Open Ended'
 										"
 										variant="solid"
+										:loading="answerCheck.loading"
 										@click="checkAnswer()"
 									>
 										<span>{{ __('Check') }}</span>
@@ -713,11 +702,7 @@
 		name="quiz"
 		:icon="noQuizAccess ? 'lucide-lock' : 'lucide-circle-alert'"
 		width="lg"
-		:title="
-			noQuizAccess
-				? __('You don\'t have access to this quiz')
-				: __('This quiz couldn\'t load')
-		"
+		:title="quizErrorTitle"
 		:description="
 			noQuizAccess
 				? __(
@@ -783,9 +768,9 @@
 						/>
 					</div>
 					<div class="flex justify-between text-xs">
-						<span class="text-ink-green-6 font-medium"
-							>{{ attemptedQuestions.length }} {{ __('attempted') }}</span
-						>
+						<span class="text-ink-green-6 font-medium">{{
+							__('{0} attempted').format(attemptedQuestions.length)
+						}}</span>
 						<span
 							:class="
 								questions.length - attemptedQuestions.length > 0
@@ -793,8 +778,11 @@
 									: 'text-ink-gray-6'
 							"
 						>
-							{{ questions.length - attemptedQuestions.length }}
-							{{ __('unattempted') }}
+							{{
+								__('{0} unattempted').format(
+									questions.length - attemptedQuestions.length
+								)
+							}}
 						</span>
 					</div>
 				</div>
@@ -849,6 +837,7 @@ import {
 } from 'frappe-ui'
 import type { FrappeResourceError } from 'frappe-ui'
 import { CalendarClock, CircleCheck, Lock, Timer } from 'lucide-vue-next'
+import { quizAnswerStorageKey } from '@/utils/quizStorage'
 import {
 	computed,
 	inject,
@@ -865,6 +854,7 @@ import { violationLabel } from '@/utils/proctoring'
 import { useAssessmentSchedule } from '@/composables/useAssessmentSchedule'
 import { quizScheduleNotice } from '@/utils/quizSchedule'
 import { markLessonProgress } from '@/utils/markLessonProgress'
+import { submitResource } from '@/utils/resource'
 import ResponsiveListView from '@/components/ResponsiveListView.vue'
 import RichTextEditor from '@/components/RichTextEditor.vue'
 import router from '@/router'
@@ -1041,7 +1031,7 @@ const sendSubmitBeacon = (reason: SubmissionReason): void => {
 	) {
 		const params = new URLSearchParams({
 			quiz: quiz.data.name,
-			results: localStorage.getItem(quiz.data.title) || '[]',
+			results: localStorage.getItem(answerStorageKey.value) || '[]',
 			violation_count: String(violationCount.value),
 			submission_reason: reason,
 		})
@@ -1095,11 +1085,21 @@ const quiz = createResource<QuizDetails>({
 	},
 })
 
+const answerStorageKey = computed(() =>
+	quizAnswerStorageKey(user.data?.name, quiz.data?.name)
+)
+
 // A shared link reaches students who are not in a course or batch that uses the
 // quiz. The server refuses them, and without this the page rendered nothing.
 const noQuizAccess = computed(
 	() =>
 		(quiz.error as FrappeResourceError | null)?.exc_type === 'PermissionError'
+)
+
+const quizErrorTitle = computed(() =>
+	noQuizAccess.value
+		? __("You don't have access to this quiz")
+		: __("This quiz couldn't load")
 )
 
 const populateQuestions = () => {
@@ -1383,7 +1383,7 @@ const quizSubmission = createResource<QuizSubmissionResult>({
 	}) {
 		return {
 			quiz: quiz.data?.name,
-			results: localStorage.getItem(quiz.data?.title ?? '') || '[]',
+			results: localStorage.getItem(answerStorageKey.value) || '[]',
 			violation_count: values?.violation_count ?? violationCount.value,
 			submission_reason: values?.submission_reason ?? 'manual',
 			violation_events: serialiseViolationLog(),
@@ -1428,7 +1428,7 @@ const switchQuestion = (questionNumber: number): void => {
 }
 
 const readSavedAnswers = (): SavedAnswer[] | null =>
-	JSON.parse(localStorage.getItem(quiz.data?.title ?? '') ?? 'null')
+	JSON.parse(localStorage.getItem(answerStorageKey.value) ?? 'null')
 
 const loadSavedAnswers = (): void => {
 	const details = questionDetails.data
@@ -1484,7 +1484,7 @@ const startQuiz = () => {
 	if (!quiz.data || !questions.value.length) return
 	activeQuestion.value = 1
 	attemptStartedAt = Date.now()
-	localStorage.removeItem(quiz.data.title)
+	localStorage.removeItem(answerStorageKey.value)
 	// Neither in an author preview. Nothing may be submitted there, so a countdown
 	// would reach zero with no way to end the attempt and the camera would stay on
 	// with it, and a violation cap would do the same.
@@ -1620,7 +1620,7 @@ const handleViolation = (
 		submitQuiz('max_violations')
 	} else {
 		const label = violationLabel(eventType) || __('Proctoring violation')
-		toast.warning(label + '. ' + __('Remaining: {0}').format(remaining))
+		toast.warning(__('{0}. Remaining: {1}').format(label, remaining))
 	}
 }
 
@@ -1668,7 +1668,12 @@ const getAnswers = (): Answer[] => {
 	return answers
 }
 
+const answerCheck = createResource({
+	url: 'lms.lms.doctype.lms_quiz.lms_quiz.check_answer',
+})
+
 const checkAnswer = (): void => {
+	if (answerCheck.loading) return
 	const answers = getAnswers()
 	const details = questionDetails.data
 	if (!quiz.data || !details) return
@@ -1677,35 +1682,39 @@ const checkAnswer = (): void => {
 		return
 	}
 
-	createResource({
-		url: 'lms.lms.doctype.lms_quiz.lms_quiz.check_answer',
-		params: {
+	submitResource<AnswerVerdict[] | AnswerVerdict>(
+		answerCheck,
+		{
 			quiz: quiz.data.name,
 			question: currentQuestion.value,
 			question_type: details.type,
 			answers: JSON.stringify(answers),
 		},
-		auto: true,
-		onSuccess(data: AnswerVerdict[] | AnswerVerdict) {
-			if (details.type == 'Choices' && Array.isArray(data)) {
-				selectedOptions.value.forEach((option, index) => {
-					if (option) {
-						showAnswers[index] = data[index]
-					} else if (data[index] == 2) {
-						showAnswers[index] = 2
-					} else {
-						showAnswers[index] = undefined
-					}
-				})
-			} else if (!Array.isArray(data)) {
-				showAnswers.push(data)
-			}
-			addToLocalStorage()
-			if (!quiz.data?.show_answers) {
-				resetQuestion()
-			}
-		},
-	})
+		{
+			onSuccess(data) {
+				if (details.type == 'Choices' && Array.isArray(data)) {
+					selectedOptions.value.forEach((option, index) => {
+						if (option) {
+							showAnswers[index] = data[index]
+						} else if (data[index] == 2) {
+							showAnswers[index] = 2
+						} else {
+							showAnswers[index] = undefined
+						}
+					})
+				} else if (!Array.isArray(data)) {
+					showAnswers.push(data)
+				}
+				addToLocalStorage()
+				if (!quiz.data?.show_answers) {
+					resetQuestion()
+				}
+			},
+			onError(error) {
+				console.error(error)
+			},
+		}
+	)
 }
 
 const addToLocalStorage = (): void => {
@@ -1727,7 +1736,7 @@ const addToLocalStorage = (): void => {
 	} else {
 		quizData = [questionData]
 	}
-	localStorage.setItem(quiz.data.title, JSON.stringify(quizData))
+	localStorage.setItem(answerStorageKey.value, JSON.stringify(quizData))
 }
 
 const nextQuestion = (): void => {
@@ -1902,29 +1911,29 @@ const markForReview = (checked: boolean, questionNumber: number): void => {
 const getSubmissionColumns = () => {
 	return [
 		{
-			label: 'No.',
+			label: __('No.'),
 			key: 'idx',
 			width: 1,
 		},
 		{
-			label: 'Date',
+			label: __('Date'),
 			key: 'creation',
 			width: 2,
 		},
 		{
-			label: 'Score',
+			label: __('Score'),
 			key: 'score',
 			align: 'left',
 			width: 1,
 		},
 		{
-			label: 'Score out of',
+			label: __('Score out of'),
 			key: 'score_out_of',
 			align: 'left',
 			width: 1,
 		},
 		{
-			label: 'Percentage',
+			label: __('Percentage'),
 			key: 'percentage',
 			align: 'left',
 			width: 1,

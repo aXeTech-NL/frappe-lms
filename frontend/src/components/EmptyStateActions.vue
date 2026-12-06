@@ -2,7 +2,7 @@
 	<div class="flex flex-wrap items-center justify-center gap-2">
 		<Button
 			v-if="createLabel"
-			variant="solid"
+			variant="subtle"
 			:label="createLabel"
 			:route="route"
 			@click="act('create')"

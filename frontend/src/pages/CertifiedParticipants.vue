@@ -7,7 +7,7 @@
 		:has-next-page="participants.hasNextPage"
 		row-key="key"
 		v-model:page-length="pageLength"
-		empty-name="Certified Members"
+		:empty-name="__('Certified Members')"
 		empty-icon="lucide-badge-check"
 		:empty-title="emptyState?.title"
 		:empty-description="emptyState?.description"
@@ -31,7 +31,9 @@
 			</Button>
 		</template>
 
-		<template #name> {{ memberCount }} {{ __('Certified Members') }} </template>
+		<template #name>
+			{{ __('{0} Certified Members').format(memberCount) }}
+		</template>
 
 		<template #filters>
 			<FormControl
@@ -49,6 +51,7 @@
 				v-model="currentCategory"
 				:options="categories.data.filter((c) => c.value)"
 				:placeholder="__('Category')"
+				:ariaLabel="__('Category')"
 				@update:modelValue="updateParticipants()"
 			/>
 			<ToggleFilter
@@ -72,15 +75,16 @@
 					row.username ? 'cursor-pointer hover:border-outline-gray-3' : ''
 				"
 			>
-				<div class="flex items-center gap-x-4">
+				<div class="flex items-center gap-x-4 mb-4">
 					<UserAvatar :user="row" size="2xl" />
 					<div class="flex flex-col">
 						<div class="line-clamp-1 font-semibold">
 							{{ row.full_name }}
 						</div>
-						<div class="mb-4 line-clamp-1 text-sm leading-5">
+						<div class="line-clamp-1 text-sm leading-5">
 							{{
-								row.headline || 'Joined ' + serverTime(row.creation).fromNow()
+								row.headline ||
+								__('Joined {0}').format(serverTime(row.creation).fromNow())
 							}}
 						</div>
 					</div>
@@ -91,11 +95,10 @@
 							<template #prefix>
 								<span class="lucide-graduation-cap size-3" />
 							</template>
-							{{ row.certificate_count }}
 							{{
 								row.certificate_count > 1
-									? __('certificates')
-									: __('certificate')
+									? __('{0} certificates').format(row.certificate_count)
+									: __('1 certificate')
 							}}
 						</Badge>
 					</div>

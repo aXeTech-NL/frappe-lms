@@ -1,20 +1,22 @@
 import './index.css'
+import translationPlugin, { loadTranslations } from './translation'
 import { createApp, watch } from 'vue'
 import router from './router'
 import App from './App.vue'
 import { createPinia } from 'pinia'
 import dayjs from '@/utils/dayjs'
 import { createDialog } from '@/utils/dialogs'
-import translationPlugin, { loadTranslations } from './translation'
 import { usersStore } from './stores/user'
 import { initSocket } from './socket'
 import { FrappeUI, setConfig, frappeRequest } from 'frappe-ui'
 import { telemetryPlugin } from '@framework/ui/telemetry/index'
 import { registerDirectives } from './directives'
+import { dedupeToasts } from '@/utils/toastDedupe'
 
 let pinia = createPinia()
 let app = createApp(App)
 setConfig('resourceFetcher', frappeRequest)
+dedupeToasts()
 setConfig('maxFileSize', window.max_file_size)
 
 app.use(FrappeUI)
@@ -40,8 +42,4 @@ watch(userResource, () => {
 app.config.globalProperties.$user = userResource
 app.config.globalProperties.$dialog = createDialog
 
-// Setup-time labels must see the translations on the very first render.
-// Keep the app usable with English fallbacks if the request fails.
-loadTranslations()
-	.catch(() => {})
-	.finally(() => app.mount('#app'))
+loadTranslations().finally(() => app.mount('#app'))

@@ -10,7 +10,7 @@
 		:has-next-page="questions.hasNextPage"
 		:list-options="listOptions"
 		v-model:search="search"
-		empty-name="Questions"
+		:empty-name="__('Questions')"
 		empty-icon="lucide-circle-help"
 		:empty-title="emptyState?.title"
 		:empty-description="emptyState?.description"
@@ -56,7 +56,7 @@
 			</Badge>
 			<div
 				v-else-if="column.key === 'modified'"
-				class="text-sm text-ink-gray-5"
+				class="text-sm text-ink-gray-6"
 			>
 				{{ value }}
 			</div>

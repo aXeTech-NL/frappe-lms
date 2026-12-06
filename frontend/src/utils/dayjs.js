@@ -22,7 +22,7 @@ dayjs.extend(isSameOrAfter)
 dayjs.extend(utc)
 dayjs.extend(timezone)
 
-const language = (window.lang || 'en').replace('_', '-').split('-')[0]
+const language = (window.lang || document.documentElement.lang || 'en').replace('_', '-').split('-')[0]
 if (
 	language === 'nl' ||
 	(document.documentElement.dir === 'rtl' &&

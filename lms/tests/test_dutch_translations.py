@@ -27,11 +27,15 @@ class TestDutchTranslations(unittest.TestCase):
 			cls.catalog = read_po(source, locale="nl", abort_invalid=True)
 		with (LOCALE / "main.pot").open("rb") as source:
 			cls.template = read_po(source, abort_invalid=True)
-		# Babel mistakes the literal "% c" in "% correct" for printf syntax.
-		# This Vue message uses numbered braces, checked separately below.
-		cls.catalog["You got {0}% correct answers with a score of {1} out of {2}"].flags.discard(
-			"python-format"
-		)
+		# Babel reads literal percentages in these Vue labels (e.g. "% of")
+		# as printf directives. Their interpolation uses only numbered braces.
+		for key in (
+			"You got {0}% correct answers with a score of {1} out of {2}",
+			"{0}% completed", "{0}% done", "{0}% of enrolled",
+			"{0}% of finishers", "{0}% of students",
+		):
+			cls.catalog[key].flags.discard("python-format")
+			assert cls.catalog[key].string.count("%") == key.count("%")
 
 	def test_every_catalog_message_is_translated_and_not_fuzzy(self):
 		for message in self.catalog:

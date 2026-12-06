@@ -1,94 +1,108 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApp, h } from 'vue'
-
-const { fetchMessages, createResource } = vi.hoisted(() => {
-	const fetchMessages = vi.fn()
-	return {
-		fetchMessages,
-		createResource: vi.fn(() => ({ fetch: fetchMessages })),
-	}
-})
-vi.mock('frappe-ui', () => ({ createResource }))
-
-const browser = window as Window & {
-	translatedMessages?: Record<string, string>
-	__?: any
-}
-let originalMessages: typeof browser.translatedMessages
-let originalTranslate: typeof browser.__
 
 beforeEach(() => {
-	originalMessages = browser.translatedMessages
-	originalTranslate = browser.__
-	delete browser.translatedMessages
 	vi.resetModules()
-	vi.clearAllMocks()
+	delete (window as any).translatedMessages
+	delete (window as any).lmsTranslations
 })
+
 afterEach(() => {
-	browser.translatedMessages = originalMessages
-	browser.__ = originalTranslate
+	vi.useRealTimers()
+	vi.unstubAllGlobals()
 })
 
-describe('translation loading', () => {
-	it('loads Dutch before setup-time labels are evaluated on the first mount', async () => {
-		let resolve!: (messages: Record<string, string>) => void
-		fetchMessages.mockReturnValue(new Promise((done) => { resolve = done }))
-		const { default: plugin, loadTranslations } = await import('@/translation')
-		const app = createApp({
-			setup() {
-				const label = browser.__('Courses')
-				return () => h('div', label)
-			},
-		})
-		app.use(plugin)
-		const target = document.createElement('div')
-		const ready = loadTranslations().then(() => app.mount(target))
-		expect(target.textContent).toBe('')
-		resolve({ Courses: 'Cursussen' })
-		await ready
-		expect(target.textContent).toBe('Cursussen')
-		expect(fetchMessages).toHaveBeenCalledTimes(1)
-		app.unmount()
+describe('__', () => {
+	it('fills values passed the Desk way, as Frappe UI components do', async () => {
+		;(window as any).translatedMessages = { 'Row {0}': 'Zeile {0}' }
+		const { default: translationPlugin } = await import('@/translation.js')
+		translationPlugin({ config: { globalProperties: {} } })
+		const __ = (window as any).__
+
+		expect(__('All ({0})', [3])).toBe('All (3)')
+		expect(__('Row {0}', [7])).toBe('Zeile 7')
+		// The LMS way keeps working.
+		expect(__('Row {0}').format(7)).toBe('Zeile 7')
+		expect(__('Import')).toBe('Import')
 	})
 
-	it('shares one in-flight request across the app and editor sub-apps', async () => {
-		let resolve!: (messages: Record<string, string>) => void
-		fetchMessages.mockReturnValue(new Promise((done) => { resolve = done }))
-		const { default: plugin, loadTranslations } = await import('@/translation')
-		plugin({ config: { globalProperties: {} } })
-		plugin({ config: { globalProperties: {} } })
-		const first = loadTranslations()
-		expect(loadTranslations()).toBe(first)
-		resolve({ Save: 'Opslaan' })
-		await first
-		expect(await loadTranslations()).toEqual({ Save: 'Opslaan' })
-		expect(fetchMessages).toHaveBeenCalledTimes(1)
-	})
+	it('gives the Frappe Cloud panel text, not an object, for a message with a value', async () => {
+		const { default: translationPlugin } = await import('@/translation.js')
+		translationPlugin({ config: { globalProperties: {} } })
+		const { translate } = await import('@/composables/cloudSettings')
 
-	it('uses preloaded messages and preserves placeholders including zero', async () => {
-		browser.translatedMessages = {
-			Courses: 'Cursussen',
-			'{0} of {1} lessons completed': '{0} van {1} lessen afgerond',
-		}
-		const { default: plugin } = await import('@/translation')
-		plugin({ config: { globalProperties: {} } })
-		expect(browser.__('Courses')).toBe('Cursussen')
-		expect(browser.__('{0} of {1} lessons completed').format(0, 5)).toBe('0 van 5 lessen afgerond')
-		expect(browser.__('{0} of {1} lessons completed').format(2)).toBe('2 van {1} lessen afgerond')
-		expect(browser.__('Unknown message')).toBe('Unknown message')
-		expect(browser.__('Unknown {0}').format('value')).toBe('Unknown value')
-		expect(createResource).not.toHaveBeenCalled()
+		const message = translate('Your trial ends in {0} days', [5])
+		expect(typeof message).toBe('string')
+		expect(message).toBe('Your trial ends in 5 days')
 	})
+})
 
-	it('keeps English fallback usable after a failure and permits a later retry', async () => {
-		fetchMessages.mockRejectedValueOnce(new Error('offline'))
-		const { default: plugin, loadTranslations } = await import('@/translation')
-		plugin({ config: { globalProperties: {} } })
-		await expect(loadTranslations()).rejects.toThrow('offline')
-		expect(browser.__('Courses')).toBe('Courses')
-		expect(browser.__('Question {0}').format(1)).toBe('Question 1')
-		fetchMessages.mockResolvedValueOnce({ Courses: 'Cursussen' })
+// Guards the mount gate in main.js: messages must be in before the app renders,
+// but a slow or failed request must never leave the page blank.
+describe('loadTranslations', () => {
+	it('uses the request index.html started', async () => {
+		;(window as any).lmsTranslations = Promise.resolve({ Courses: 'الدورات' })
+		const fetchSpy = vi.fn()
+		vi.stubGlobal('fetch', fetchSpy)
+		const { loadTranslations } = await import('@/translation.js')
+
 		await loadTranslations()
-		expect(browser.__('Courses')).toBe('Cursussen')
+
+		expect((window as any).__('Courses')).toBe('الدورات')
+		expect(fetchSpy).not.toHaveBeenCalled()
+	})
+
+	it('lets the app mount when the request hangs, and applies late messages', async () => {
+		vi.useFakeTimers()
+		let arrive: (messages: Record<string, string>) => void = () => {}
+		;(window as any).lmsTranslations = new Promise((resolve) => {
+			arrive = resolve
+		})
+		const { loadTranslations } = await import('@/translation.js')
+
+		const loaded = loadTranslations()
+		await vi.advanceTimersByTimeAsync(3000)
+		await loaded
+		expect((window as any).__('Courses')).toBe('Courses')
+
+		arrive({ Courses: 'الدورات' })
+		await vi.runAllTimersAsync()
+		expect((window as any).__('Courses')).toBe('الدورات')
+	})
+
+	it('re-renders a mounted template when late messages arrive', async () => {
+		vi.useFakeTimers()
+		let arrive: (messages: Record<string, string>) => void = () => {}
+		;(window as any).lmsTranslations = new Promise((resolve) => {
+			arrive = resolve
+		})
+		const { default: translationPlugin, loadTranslations } = await import(
+			'@/translation.js'
+		)
+		const { mount } = await import('@vue/test-utils')
+		const loaded = loadTranslations()
+		await vi.advanceTimersByTimeAsync(3000)
+		await loaded
+
+		const { h } = await import('vue')
+		const wrapper = mount(
+			{ render: () => h('h1', (window as any).__('Courses')) },
+			{ global: { plugins: [translationPlugin] } }
+		)
+		expect(wrapper.text()).toBe('Courses')
+
+		arrive({ Courses: 'الدورات' })
+		await vi.runAllTimersAsync()
+		await wrapper.vm.$nextTick()
+		expect(wrapper.text()).toBe('الدورات')
+	})
+
+	it('falls back to English when the request fails', async () => {
+		vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+		vi.spyOn(console, 'error').mockImplementation(() => {})
+		const { loadTranslations } = await import('@/translation.js')
+
+		await loadTranslations()
+
+		expect((window as any).__('Courses')).toBe('Courses')
 	})
 })

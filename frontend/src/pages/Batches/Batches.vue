@@ -7,7 +7,7 @@
 		:total-count="batchCount"
 		:has-next-page="batches.hasNextPage"
 		v-model:page-length="pageLength"
-		empty-name="Batches"
+		:empty-name="__('Batches')"
 		empty-icon="lucide-users"
 		:empty-title="emptyState?.title"
 		:empty-description="emptyState?.description"
@@ -52,6 +52,7 @@
 				v-model="currentCategory"
 				:options="categories.filter((c) => c.value)"
 				:placeholder="__('Category')"
+				:ariaLabel="__('Category')"
 				@update:modelValue="updateBatches()"
 			/>
 			<ToggleFilter
@@ -74,11 +75,10 @@
 		</template>
 
 		<template #card="{ row }">
-			<router-link
+			<BatchCard
+				:batch="row"
 				:to="{ name: 'BatchDetail', params: { batchName: row.name } }"
-			>
-				<BatchCard :batch="row" />
-			</router-link>
+			/>
 		</template>
 	</ListPage>
 
@@ -119,7 +119,11 @@ const isAdmin = computed(() =>
 		(role) => user.data?.[role]
 	)
 )
-const currentTab = ref('upcoming')
+// A signed-in learner most often comes back for a batch they are in, and a
+// batch that has started is no longer under Upcoming.
+const currentTab = ref(
+	!isAdmin.value && is_student.value ? 'enrolled' : 'upcoming'
+)
 const orderBy = ref('start_date')
 const readOnlyMode = window.read_only_mode
 const router = useRouter()
@@ -336,16 +340,22 @@ const batchTabs = computed(() => {
 			{ label: __('Unpublished'), value: 'unpublished' },
 		]
 	}
-	const tabs = [{ label: __('Upcoming'), value: 'upcoming' }]
+	const tabs = [
+		{ label: __('Upcoming'), title: __('Upcoming Batches'), value: 'upcoming' },
+	]
 	if (user.data) {
-		tabs.push({ label: __('Enrolled'), value: 'enrolled' })
+		tabs.push({
+			label: __('Enrolled'),
+			title: __('Enrolled Batches'),
+			value: 'enrolled',
+		})
 	}
 	return tabs
 })
 
 const pageTitle = computed(() => {
 	const tab = batchTabs.value.find((t) => t.value === currentTab.value)
-	return __('{0} Batches').format(tab?.label)
+	return tab?.title
 })
 
 const canCreateBatch = () => {
