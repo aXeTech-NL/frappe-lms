@@ -6,9 +6,11 @@ from getpass import getpass
 from urllib.parse import urlsplit
 
 import frappe
+from frappe import _
 from frappe.utils import now_datetime
 
 from lms.lms_commerce.doctype.commerce_order.commerce_order import CHECKOUT_WRITE
+from lms.lms_commerce.integrations.lms import decide_many
 from lms.lms_commerce.services import checkout, subscriptions
 
 ACCOUNTS = {
@@ -35,7 +37,7 @@ def _guard():
 		or not frappe.db.get_single_value("Commerce Settings", "enabled")
 	):
 		frappe.throw(
-			"Alleen via de Bench op een expliciete testsite met Commerce aan en live betalingen uit."
+			_("Alleen via de Bench op een expliciete testsite met Commerce aan en live betalingen uit.")
 		)
 
 
@@ -45,10 +47,10 @@ def run():
 	import sys
 
 	if not sys.stdin.isatty():
-		frappe.throw("Start dit commando in een interactieve terminal.")
+		frappe.throw(_("Start dit commando in een interactieve terminal."))
 	password = getpass("Gedeeld QA-wachtwoord (minimaal 16 tekens): ")
 	if len(password) < 16 or password != getpass("Herhaal het QA-wachtwoord: "):
-		frappe.throw("De wachtwoorden verschillen of zijn te kort.")
+		frappe.throw(_("De wachtwoorden verschillen of zijn te kort."))
 	_create(password)
 	return {"accounts": list(ACCOUNTS), "courses": list(TITLES)}
 
@@ -57,14 +59,12 @@ def _course(title, policy, tier=None):
 	from lms.demo.demo_data import create_lesson, get_chapter, prepare_chapter
 
 	course = frappe.get_doc(
-		dict(
-			doctype="LMS Course",
-			title=title,
-			short_introduction="Alleen voor acceptatietests.",
-			description="Een afgeschermde QA-oefenles.",
-			published=1,
-			instructors=[{"instructor": "Administrator"}],
-		)
+		doctype="LMS Course",
+		title=title,
+		short_introduction="Alleen voor acceptatietests.",
+		description="Een afgeschermde QA-oefenles.",
+		published=1,
+		instructors=[{"instructor": "Administrator"}],
 	).insert()
 	prepare_chapter(course, "Test je toegang")
 	chapter = get_chapter(course, "Test je toegang")
@@ -75,17 +75,15 @@ def _course(title, policy, tier=None):
 		json.dumps({"blocks": [{"type": "paragraph", "data": {"text": f"Je hebt toegang tot {title}."}}]}),
 	)
 	offer = frappe.get_doc(
-		dict(
-			doctype="Commerce Offering",
-			title=title,
-			enabled=1,
-			target_doctype="LMS Course",
-			target_name=course.name,
-			access_policy=policy,
-			required_tier=tier,
-			amount=10 if policy == "Purchase" else 0,
-			currency="EUR",
-		)
+		doctype="Commerce Offering",
+		title=title,
+		enabled=1,
+		target_doctype="LMS Course",
+		target_name=course.name,
+		access_policy=policy,
+		required_tier=tier,
+		amount=10 if policy == "Purchase" else 0,
+		currency="EUR",
 	).insert()
 	return course, offer
 
@@ -99,28 +97,26 @@ def _create(password):
 		("Payment Gateway", {"name": GATEWAY}),
 	]:
 		if frappe.db.exists(dt, filters):
-			frappe.throw(f"QA-data bestaat al ({dt}); niets overschreven.")
+			frappe.throw(_("QA-data bestaat al ({0}); niets overschreven.").format(dt))
 	tier = "Brightmind"
 	if not frappe.db.get_value("Commerce Tier", tier, "enabled"):
-		frappe.throw("Maak eerst een ingeschakelde Commerce Tier Brightmind aan.")
-	frappe.get_doc(dict(doctype="Payment Gateway", gateway=GATEWAY)).insert()
-	tier_course, _ = _course(TITLES[0], "Tier", tier)
+		frappe.throw(_("Maak eerst een ingeschakelde Commerce Tier Brightmind aan."))
+	frappe.get_doc(doctype="Payment Gateway", gateway=GATEWAY).insert()
+	tier_course, _tier_offer = _course(TITLES[0], "Tier", tier)
 	course, offer = _course(TITLES[1], "Purchase")
 	for email, (sub, bought) in ACCOUNTS.items():
 		user = frappe.get_doc(
-			dict(
-				doctype="User",
-				email=email,
-				first_name=email.split("@")[0],
-				enabled=1,
-				send_welcome_email=0,
-				user_type="Website User",
-				new_password=password,
-				roles=[{"role": "LMS Student"}],
-			)
+			doctype="User",
+			email=email,
+			first_name=email.split("@")[0],
+			enabled=1,
+			send_welcome_email=0,
+			user_type="Website User",
+			new_password=password,
+			roles=[{"role": "LMS Student"}],
 		).insert()
 		if user.user_type != "Website User" or set(frappe.get_roles(email)) - {"All", "Guest", "LMS Student"}:
-			frappe.throw("Onverwachte rollen voor QA-account; seed afgebroken.")
+			frappe.throw(_("Onverwachte rollen voor QA-account; seed afgebroken."))
 		if sub:
 			# Seed-only gateway: no controller, account, mandate, API key or provider subscription ID.
 			agreement = subscriptions._save_new(
@@ -148,28 +144,33 @@ def _create(password):
 			)
 		if bought:
 			order = frappe.get_doc(
-				dict(
-					doctype="Commerce Order",
-					member=email,
-					offering=offer.name,
-					course=course.name,
-					course_title=course.title,
-					amount=10,
-					currency="EUR",
-					mode="test",
-					status="paid",
-					payment_gateway=GATEWAY,
-					accepted_on=now_datetime(),
-				)
+				doctype="Commerce Order",
+				member=email,
+				offering=offer.name,
+				course=course.name,
+				course_title=course.title,
+				amount=10,
+				currency="EUR",
+				mode="test",
+				status="paid",
+				payment_gateway=GATEWAY,
+				accepted_on=now_datetime(),
 			)
 			order.flags.checkout_write = CHECKOUT_WRITE
 			order.insert()
 			checkout._grant_purchase(order)
-		# Exercise the native self-enrollment gates as the learner, not as course staff.
-		frappe.set_user(email)
-		try:
-			for allowed, target in ((sub, tier_course), (bought, course)):
-				if allowed:
-					frappe.get_doc(dict(doctype="LMS Enrollment", member=email, course=target.name)).insert()
-		finally:
-			frappe.set_user("Administrator")
+		# Check the actual member's grants before a staff enrollment. No session impersonation.
+		courses = ((sub, tier_course), (bought, course))
+		decisions = decide_many(
+			user=email,
+			requests=[
+				dict(key=target.name, resource_type="course", resource_name=target.name, action="enroll")
+				for expected, target in courses
+			],
+		)
+		for expected, target in courses:
+			decision = decisions[target.name]
+			if not decision["handled"] or decision["allowed"] != expected:
+				frappe.throw(_("De cursusrechten komen niet overeen met het QA-scenario."))
+			if expected:
+				frappe.get_doc(doctype="LMS Enrollment", member=email, course=target.name).insert()

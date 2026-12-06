@@ -148,7 +148,8 @@ def start(tier: str, period: str, quote_token: str, accept_terms: bool, accept_d
 			)
 		)
 		name = doc.name
-		frappe.db.commit()  # Reserve identity before contacting the provider, including on timeout.
+		# Reserve identity before contacting the provider, including on timeout.
+		frappe.db.commit()  # nosemgrep: frappe-semgrep-rules.rules.frappe-manual-commit
 	doc = _locked(name)
 	if doc.quote_token != quote_token or doc.status != "Pending":
 		frappe.throw(_("Je hebt al een lopende aanvraag of een abonnement."))
@@ -248,7 +249,8 @@ def _activate(doc):
 		return
 	if not doc.activation_started:
 		frappe.db.set_value(AGREEMENT, doc.name, "activation_started", now_datetime())
-		frappe.db.commit()  # Pin first attempt; replay is bounded even after a provider timeout.
+		# Pin first attempt; replay is bounded even after a provider timeout.
+		frappe.db.commit()  # nosemgrep: frappe-semgrep-rules.rules.frappe-manual-commit
 		doc = _locked(doc.name)
 		if doc.status != "Paid" or doc.subscription_id or doc.mandate_id != doc.valid_mandate:
 			return
